@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>기회 판정 · 판단실</title>
+<link rel="icon" href="data:,">
+<script>try{const t=localStorage.getItem('farm-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="/ui.css">
+<style>
+.empty{padding:16px;color:var(--dim);font-size:13px}
+.err{padding:16px;color:var(--down)}
+.strip{display:flex;gap:2px;padding:12px 16px;flex-wrap:wrap}
+.strip i{display:block;width:14px;height:28px;border-radius:3px;background:var(--line-2);cursor:pointer}
+.strip i.yes{background:var(--up)}.strip i.no{background:var(--down)}.strip i.wait{background:color-mix(in srgb,var(--dim) 45%,transparent)}
+.strip i.sel{outline:2px solid var(--text);outline-offset:1px}
+.legend{padding:0 16px 12px;font-size:12px;color:var(--dim);display:flex;gap:14px;flex-wrap:wrap}
+.legend b{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.v-yes{color:var(--up)}.v-no{color:var(--down)}.v-wait,.v-none{color:var(--dim)}
+tr.h{cursor:pointer}
+tr.sub td{background:color-mix(in srgb,var(--line-2) 25%,transparent);font-size:12px}
+.seg2{display:flex;gap:4px;padding:12px 16px 0}
+.seg2 button{font:500 12px/16px var(--sans);padding:4px 10px;border-radius:6px;border:1px solid var(--line-2);background:none;color:var(--dim);cursor:pointer}
+.seg2 button.on{color:var(--text);border-color:var(--text)}
+td.w{white-space:normal;min-width:220px;color:var(--dim);font-size:12px;line-height:18px}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="ph"><h1>기회 판정</h1><span class="meta" id="meta">읽는 중</span></div>
+  <div class="seg2" id="grp"></div>
+  <div class="seg2" id="win"></div>
+  <div class="stats" id="kpis"></div>
+  <div class="grid">
+    <section class="card s12"><h2>두 묶음 비교 <small id="bmeta"></small></h2><div class="body"><div class="tw" id="both"></div></div></section>
+    <section class="card s12"><h2>시간별 판정 <small id="smeta"></small></h2>
+      <div class="strip" id="strip"></div>
+      <div class="legend"><span><b style="background:var(--up)"></b>있었음</span><span><b style="background:var(--down)"></b>없었음</span><span><b style="background:color-mix(in srgb,var(--dim) 45%,transparent)"></b>판정 중</span><span><b style="background:var(--line-2)"></b>신호 없음</span></div></section>
+    <section class="card s12"><h2>판정 비교 <small id="cmeta"></small></h2><div class="body"><div class="tw" id="cmp"></div></div></section>
+    <section class="card s12" id="qcard" hidden><h2>봇 11 빠른 익절 변형 <small id="qmeta"></small></h2><div class="body"><div class="tw" id="quick"></div></div></section>
+    <section class="card s12"><h2>거래소 쌍별 <small id="pmeta"></small></h2><div class="body"><div class="tw" id="pairs"></div></div></section>
+    <section class="card s12"><h2>시간별 기록 <small>줄을 누르면 그 시간 신호마다 따라간 결과</small></h2><div class="body"><div class="tw" id="rows"></div></div></section>
+    <section class="card s12"><h2>판정 방식</h2><div class="body"><div class="empty" id="how"></div></div></section>
+  </div>
+</div>
+<script type="module">
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const num = (x, d = 0) => (x == null || !Number.isFinite(Number(x)) ? '–' : Number(x).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }));
+const bp = (x) => (x == null ? '–' : sgn(x) + 'bp');
+const sgn = (x, d = 1, u = '') => (x == null ? '–' : `<span class="${x > 0 ? 'ok' : x < 0 ? 'bad' : ''}">${x > 0 ? '+' : ''}${num(x, d)}${u}</span>`);
+const hr = (T) => new Date(T).toLocaleString('ko-KR', { month: '2-digit', day: '2-digit', hour: '2-digit', hour12: false });
+const tm = (s) => (s ? new Date(s).toLocaleString('ko-KR', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }) : '–');
+const table = (head, rows) => (rows.length ? `<table><thead><tr>${head.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table>` : '');
+const WK = { '24h': '24시간', '7d': '7일', all: '전체' };
+const LS = (k, d) => { try { return localStorage.getItem(k) || d; } catch (e) { return d; } };
+let ALL = {}, D = null, W = LS('chance-win', '24h'), GR = LS('chance-grp', 'auto'), OPEN = new Set();
+const GK = { auto: '자동 쌍', manual: '수동 쌍' };
+const ST = { final: '확정', open: '따라가는 중', wait: '진입 전', no_quote: '호가 없음' };
+
+function both() {
+  const ws = (g) => ALL[g]?.windows.find((x) => x.k === W);
+  const a = ws('auto'), m = ws('manual');
+  if (!a || !m) return '';
+  const pct = (x) => (x.ok_pct == null ? '–' : num(x.ok_pct, 0) + '%');
+  const bk = (x) => (x.n ? `${sgn(x.mean_bps, 1)}bp ×${x.n} · 승률 ${x.win_pct == null ? '–' : num(x.win_pct, 0) + '%'}` : '–');
+  const line = (l, f) => `<tr><td>${l}</td><td>${f(a, ALL.auto)}</td><td>${f(m, ALL.manual)}</td></tr>`;
+  $('bmeta').textContent = `${WK[W]} · 같은 호가 기록·같은 따라가기·같은 +2bp 기준`;
+  return table(['', '자동 쌍 (봇 1 이 주문)', '수동 쌍 (사람이 주문)'], [
+    line('대상', (_, d) => esc(d.venues)),
+    line('기회 있었던 시간', (w) => `${w.yes} / ${w.signal_hours} <span class="mute">기록 ${w.hours}h · 판정 중 ${w.wait}</span>`),
+    line('신호 → 이익 비율', (w) => `${pct(w.follow)} <span class="mute">${w.follow.ok}/${w.follow.n}</span>`),
+    line('강한 신호 → 이익', (w) => `${pct(w.follow_strong)} <span class="mute">${w.follow_strong.ok}/${w.follow_strong.n}</span>`),
+    line('최고점 중앙값', (w) => bp(w.follow.best_med_bps)),
+    line('24h 끝 평균', (w) => (w.follow.end_mean_bps == null ? '<span class="mute">확정 신호 없음</span>' : bp(w.follow.end_mean_bps))),
+    line('이익까지 시간 (중앙)', (w) => (w.follow.first_profit_med_h == null ? '–' : num(w.follow.first_profit_med_h, 0) + 'h')),
+    line('페이퍼 장부 실제 결과', (w, d) => `${d.bot} ${bk(w.book)}`),
+  ]);
+}
+function render() {
+  $('grp').innerHTML = Object.keys(GK).map((g) => `<button data-g="${g}" class="${g === GR ? 'on' : ''}">${GK[g]}</button>`).join('');
+  $('both').innerHTML = both() || '<div class="empty">읽는 중</div>';
+  D = ALL[GR]; if (!D) return;
+  const d = D, w = d.windows.find((x) => x.k === W) || d.windows[0], f = w.follow, fs = w.follow_strong;
+  $('meta').textContent = `${tm(d.at)} 기준 · ${d.line}`;
+  $('win').innerHTML = d.windows.map((x) => `<button data-w="${x.k}" class="${x.k === w.k ? 'on' : ''}">${WK[x.k]}</button>`).join('');
+  $('kpis').innerHTML = [
+    ['기회 있었던 시간', `<div class="v">${w.yes}<small style="font-size:14px;color:var(--dim)"> / ${w.signal_hours}</small></div>`, `없었음 ${w.no} · 판정 중 ${w.wait} · 기록 ${w.hours}시간`],
+    ['신호가 이익으로 나온 비율', `<div class="v">${f.ok_pct == null ? '–' : num(f.ok_pct, 0) + '%'}</div>`, `${f.ok}/${f.n}건 · +${d.min_profit_bps}bp 이상`],
+    [`강한 신호 (${d.strong_bps}bp+)`, `<div class="v">${fs.ok_pct == null ? '–' : num(fs.ok_pct, 0) + '%'}</div>`, `${fs.ok}/${fs.n}건 · 신호 있던 시간 ${w.strong_hours}`],
+    ['최고점 중앙값', `<div class="v">${sgn(f.best_med_bps, 1)}</div>`, `bp · 24h 끝 평균 ${f.end_mean_bps == null ? '–' : num(f.end_mean_bps, 1) + 'bp'}`],
+    ['이익까지 걸린 시간', `<div class="v">${f.first_profit_med_h == null ? '–' : num(f.first_profit_med_h, 0) + 'h'}</div>`, '이익 난 신호의 중앙값'],
+  ].map(([l, v, sub]) => `<div class="stat"><div class="l">${l}</div>${v}<div class="s">${sub}</div></div>`).join('');
+  const rows = [...d.rows].reverse();
+  $('smeta').textContent = `최근 ${rows.length}시간 · 칸을 누르면 아래 기록에서 펼침`;
+  $('strip').innerHTML = rows.map((r) => `<i class="${r.verdict}${OPEN.has(r.T) ? ' sel' : ''}" data-t="${r.T}" title="${hr(r.T)}시 ${r.ko} · 신호 ${r.n}${r.best ? ' · 최고 ' + r.best.key + ' ' + r.best.best_bps + 'bp' : ''}"></i>`).join('');
+  const s = (x) => `${x.n}건 · 평균 ${x.mean_bps == null ? '–' : sgn(x.mean_bps, 1) + 'bp'} · 승률 ${x.win_pct == null ? '–' : num(x.win_pct, 0) + '%'} · 페이퍼 $${num(x.paper_usd, 2)}`;
+  $('cmeta').textContent = `${d.group_ko} · 따라가기(신호 하나하나) 대 ${d.bot} 페이퍼 장부`;
+  const qm = d.quick?.variants?.find((v) => v.id === d.quick.main);
+  const bookRow = d.group === 'manual'
+    ? `<tr><td>봇 2 수동 쌍 페이퍼</td><td>${s(w.book)}</td><td class="w">같은 쌍을 실시간 호가(롱 ask·숏 bid)로 1시간 지연 체결, 가격차 닫힘에 청산</td></tr>`
+      + (qm ? `<tr><td>봇 11 빠른 익절</td><td>${qm.n}건 · 평균 ${bp(qm.mean_bps)} · 승률 ${qm.win_pct == null ? '–' : num(qm.win_pct, 0) + '%'} · 열린 ${qm.open}건 포함 ${bp(qm.with_open_mean_bps)}</td><td class="w">1시간 뒤 호가에 가격차가 남아 있을 때만 진입, 비용 뒤 +${qm.tp}bp 면 청산, 최대 ${qm.max_h}h. 아래 변형표 참고</td></tr>` : '')
+    : `<tr><td>봇 10 자동 쌍 페이퍼</td><td>${s(w.book)}</td><td class="w">같은 신호를 실제 청산 규칙(가격차 닫힘·최대 24h)과 코인당 1개 보유로 걸은 결과</td></tr>`;
+  $('cmp').innerHTML = table(['방식', '결과', '뜻'], [
+    `<tr><td>따라가기 (전체 신호)</td><td>${f.ok}/${f.n} 이익 · 최고점 중앙 ${sgn(f.best_med_bps)}bp</td><td class="w">신호마다 1시간 뒤 진입, 24시간 안 가장 좋은 시간에 나왔다고 가정 (사후 최고점, 상한)</td></tr>`,
+    `<tr><td>따라가기 (강한 신호)</td><td>${fs.ok}/${fs.n} 이익 · 최고점 중앙 ${sgn(fs.best_med_bps)}bp</td><td class="w">비용 뒤 ${d.strong_bps}bp 이상 신호만</td></tr>`,
+    bookRow]);
+  const q = d.quick; $('qcard').hidden = !q;
+  if (q) {
+    $('qmeta').textContent = `${q.hours}시간 기록 (${tm(q.from)}~${tm(q.to)}) · 신호 ${q.signals} · 같은 기록 안에서 고른 값이라 표본 안 결과`;
+    $('quick').innerHTML = table(['변형', '재확인', '익절', '최대 보유', '닫힌', '평균', '승률', '익절 비율', '평균 보유', '열린', '열린 평가', '열린 것 포함 평균', '버린 신호', '가장 많은 쌍'], q.variants.map((v) =>
+      `<tr${v.id === q.main ? ' style="font-weight:600"' : ''}><td>${esc(v.id)}${v.id === q.main ? ' <span class="mute">대표</span>' : ''}</td><td>${v.recheck ? '함' : '<span class="mute">안 함</span>'}</td><td>+${v.tp}bp</td><td>${v.max_h}h</td><td>${v.n}</td><td>${bp(v.mean_bps)}</td><td>${v.win_pct == null ? '–' : num(v.win_pct, 0) + '%'}</td><td>${v.tp_pct == null ? '–' : num(v.tp_pct, 0) + '%'}</td><td>${v.hold_h == null ? '–' : num(v.hold_h, 1) + 'h'}</td><td>${v.open}</td><td>${bp(v.open_mark_bps)}</td><td><b>${bp(v.with_open_mean_bps)}</b></td><td>${v.skipped}</td><td class="w">${esc((v.pairs || []).slice(0, 3).map((p) => `${p.pair} ${p.n}건 ${p.mean_bps > 0 ? '+' : ''}${p.mean_bps}bp`).join(' · '))}</td></tr>`));
+  }
+  $('pmeta').textContent = `${WK[w.k]} · ${d.group_ko} · 확정·따라가는 중 신호, 많은 순`;
+  $('pairs').innerHTML = table(['쌍', '신호', '이익', '비율', '최고점 중앙', '24h 끝 평균', '이익까지', d.bot + ' 페이퍼'], (w.by_pair || []).map((x) =>
+    `<tr><td>${esc(x.pair)}</td><td>${x.n}</td><td>${x.ok}</td><td>${x.ok_pct == null ? '–' : num(x.ok_pct, 0) + '%'}</td><td>${bp(x.best_med_bps)}</td><td>${x.end_mean_bps == null ? '–' : sgn(x.end_mean_bps) + 'bp'}</td><td>${x.first_profit_med_h == null ? '–' : num(x.first_profit_med_h, 0) + 'h'}</td><td>${x.book.n ? sgn(x.book.mean_bps) + 'bp ×' + x.book.n : '–'}</td></tr>`)) || '<div class="empty">이 기간 신호 없음</div>';
+  $('rows').innerHTML = table(['시각', '판정', '신호', '강한', '쌍', '최고 신호', '최고점', d.bot], d.rows.map((r) => {
+    const main = `<tr class="h" data-t="${r.T}"><td>${hr(r.T)}시</td><td class="v-${r.verdict}">${r.ko}</td><td>${r.n}</td><td>${r.strong}</td><td class="w">${esc(Object.entries(r.pairs || {}).map(([k, v]) => `${k} ${v}`).join(' · ') || '–')}</td><td>${esc(r.best?.key ?? '–')}</td><td>${r.best ? sgn(r.best.best_bps) + 'bp @' + r.best.best_h + 'h' : '–'}</td><td>${r.book.n ? sgn(r.book.mean_bps) + 'bp ×' + r.book.n : '–'}</td></tr>`;
+    if (!OPEN.has(r.T)) return main;
+    return main + (r.sig.length ? r.sig.map((x) => `<tr class="sub"><td></td><td class="${x.ok ? 'v-yes' : x.ok === false ? 'v-no' : 'v-wait'}">${x.ok ? '이익' : x.ok === false ? '손실' : esc(ST[x.state] ?? x.state)}</td><td colspan="2">신호 ${sgn(x.net_bps)}bp</td><td class="w">가격차 ${num(x.gap_bps, 1)} · 비용 ${num(x.cost_bps, 1)} · 수수료 ${num(x.fee_bps, 1)}bp</td><td>${esc(x.key)}</td><td>${x.best_bps == null ? '–' : sgn(x.best_bps) + 'bp @' + x.best_h + 'h'}${x.first_profit_h != null ? ' · 처음 이익 ' + x.first_profit_h + 'h' : ''}</td><td>${x.end_bps == null ? '–' : '끝 ' + sgn(x.end_bps) + 'bp'} <span class="mute">${esc(ST[x.state] ?? '')} ${x.n ?? 0}h</span></td></tr>`).join('') : '<tr class="sub"><td></td><td colspan="7">신호 없음</td></tr>');
+  })) || '<div class="empty">아직 쌓인 시간 없음. 매시 :50 에 페이퍼 잡이 돌면서 한 줄씩 쌓습니다.</div>';
+  $('how').innerHTML = `대상: 자동 쌍 = 봇 1 이 직접 주문하는 거래소끼리(lighter·extended·hyperliquid), 수동 쌍 = paradex·variational·bybit 이 낀 쌍(Variational 은 주문 API 가 없어 사람이 넣음). 지금 보는 묶음: ${d.group_ko}. 매시 호가 기록(live_bbo) 첫 줄에서 왕복 수수료·스프레드 뒤에도 남는 신호를 잡습니다.<br>
+    따라가기: 신호 1시간 뒤 기록의 호가로 진입(롱은 매도호가에 사고, 숏은 매수호가에 팖), 그 뒤 매시 호가로 청산했을 때 손익에서 왕복 테이커 수수료를 뺍니다. 펀딩은 빠집니다. 같은 코인을 이미 들고 있어도 신호마다 따로 셉니다.<br>
+    판정: 그 시간 신호 중 하나라도 +${d.min_profit_bps}bp 이상으로 나올 수 있었으면 <b class="v-yes">있었음</b>, 24시간을 다 봐도 없으면 <b class="v-no">없었음</b>, 아직 24시간이 안 지났으면 판정 중.<br>
+    주의: 최고점은 지나고 나서 본 값입니다. 실제 청산 규칙으로 걸은 결과는 ${d.bot} 줄이 기준입니다.<br>
+    쌓는 곳: chance/${d.group}_hours.jsonl (시간마다), chance/${d.group}_follow.jsonl (확정된 신호마다). 화면은 최근 ${d.rows.length}시간, 숫자는 전체.`;
+}
+document.addEventListener('click', (e) => {
+  const g = e.target.closest('[data-g]'); if (g) { GR = g.dataset.g; OPEN.clear(); try { localStorage.setItem('chance-grp', GR); } catch (x) {} return render(); }
+  const b = e.target.closest('[data-w]'); if (b) { W = b.dataset.w; try { localStorage.setItem('chance-win', W); } catch (x) {} return render(); }
+  const t = e.target.closest('[data-t]'); if (t) { const T = Number(t.dataset.t); OPEN.has(T) ? OPEN.delete(T) : OPEN.add(T); render(); if (t.tagName === 'I') document.querySelector(`tr.h[data-t="${T}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+});
+async function load() {
+  try { const [a, m] = await Promise.all(['auto', 'manual'].map(async (g) => (await fetch('/api/opps/chance?g=' + g)).json())); ALL = { auto: a, manual: m }; render(); } catch (e) { $('meta').innerHTML = `<span class="err">못 읽음: ${esc(e.message)}</span>`; }
+}
+load(); setInterval(load, 300000);
+</script>
+</body>
+</html>

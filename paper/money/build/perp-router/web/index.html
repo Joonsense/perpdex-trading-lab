@@ -1,0 +1,18 @@
+<!doctype html><html><head><meta charset="utf-8"><title>SWAN Funding Router</title>
+<style>body{font-family:Inter,system-ui,sans-serif;background:#0b1512;color:#e6fff6;margin:0;padding:24px}
+h1{color:#3ef0b0;margin:0 0 4px}.card{background:#11211c;border:1px solid #1f3d33;border-radius:12px;padding:16px;margin:12px 0}
+input,select,button{background:#0b1512;color:#e6fff6;border:1px solid #2a5c4b;border-radius:8px;padding:8px}button{background:#3ef0b0;color:#062018;font-weight:700;cursor:pointer}
+table{width:100%;border-collapse:collapse}td,th{padding:6px;border-bottom:1px solid #1f3d33;text-align:right}td:first-child,th:first-child{text-align:left}.g{color:#3ef0b0}.r{color:#ff7a7a}small{color:#7fb8a4}</style></head>
+<body><h1>SWAN Funding Router</h1><small>All-in perp cost across Hyperliquid · Lighter · Aster · dYdX · Paradex · Pacifica · Orderly. Advisory only.</small>
+<div class="card"><input id=s value=ETH size=6> <select id=d><option>long</option><option>short</option></select>
+$<input id=n value=10000 size=8> <input id=h value=7 size=3> days <button onclick=go()>Route</button><div id=out></div></div>
+<div class="card"><b>Top cross-venue funding spreads (net 7d APR)</b><div id=arbs></div></div>
+<script>
+const f=x=>`<span class="${x<=0?'g':'r'}">${x>=0?'+':''}${x.toFixed(2)}</span>`;
+async function go(){const r=await (await fetch(`/api/route?symbol=${s.value}&side=${d.value}&notional=${n.value}&days=${h.value}`)).json();
+if(r.error){out.innerHTML=r.error;return}
+out.innerHTML=`<p>Best: <b class=g>${r.best.venue}</b> · total $${r.best.totalUsd} · saves $${r.savingVsHyperliquidUsd} vs Hyperliquid · risk ${r.riskScore}/100</p>
+<table><tr><th>venue<th>funding $<th>fees $<th>total $<th>funding APR</tr>${r.ranking.map(c=>`<tr><td>${c.venue}<td>${f(c.fundingUsd)}<td>${c.feesUsd}<td>${f(c.totalUsd)}<td>${c.fundingAprPct}%`).join('')}</table>
+${r.hedge?`<p>Hedge: long ${r.hedge.longVenue} / short ${r.hedge.shortVenue} → net ${r.hedge.netAprPctAfterFees}% APR</p>`:''}<small>${r.note}</small>`}
+async function A(){const a=await (await fetch('/api/arbs')).json();arbs.innerHTML=`<table><tr><th>symbol<th>long<th>short<th>spread<th>net 7d<th>BE h</tr>${a.slice(0,12).map(x=>`<tr><td>${x.symbol}<td>${x.longVenue}<td>${x.shortVenue}<td>${x.spreadAprPct}%<td class=g>${x.netAprPctAfterFees}%<td>${x.breakevenHours}`).join('')}</table>`}
+go();A();</script></body></html>

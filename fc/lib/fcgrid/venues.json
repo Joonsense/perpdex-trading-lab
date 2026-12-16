@@ -1,0 +1,9 @@
+{
+  "_note": "fcgrid cost table. One file for every venue. bp of notional. funding_h = settlement interval for BTC/ETH perps. half_spread_bp, top_usd and latency_bp are ASSUMPTIONS used only when no live book is available (backtest); forward fills use the live touch. Fee sources: lib/venues.mjs VENUE_INFO feeNote (base tier, checked 2026-11-17).",
+  "hyperliquid": { "maker_bp": 1.5, "taker_bp": 4.5, "funding_h": 1, "role": "grid", "half_spread_bp": { "BTC": 0.1, "ETH": 0.3 }, "top_usd": { "BTC": 300000, "ETH": 150000 }, "latency_bp": 0.5, "fee_source": "HL base tier under $5M 14 day volume" },
+  "lighter":     { "maker_bp": 0,   "taker_bp": 0,   "funding_h": 1, "role": "grid", "half_spread_bp": { "BTC": 0.5, "ETH": 0.3 }, "top_usd": { "BTC": 100000, "ETH": 50000 },  "latency_bp": 0.5, "fee_source": "Lighter standard account (300 ms taker delay, venue earns the spread)" },
+  "extended":    { "maker_bp": 0,   "taker_bp": 2.5, "funding_h": 1, "role": "grid", "half_spread_bp": { "BTC": 0.2, "ETH": 0.3 }, "top_usd": { "BTC": 100000, "ETH": 50000 },  "latency_bp": 0.5, "fee_source": "Extended taker 0.025%, maker 0 (lib/venues.mjs)" },
+  "bybit":       { "maker_bp": 2.0, "taker_bp": 5.5, "funding_h": 8, "role": "grid", "half_spread_bp": { "BTC": 0.05, "ETH": 0.05 }, "top_usd": { "BTC": 500000, "ETH": 300000 }, "latency_bp": 0.5, "fee_source": "Bybit non VIP derivatives" },
+  "binance":     { "maker_bp": 2.0, "taker_bp": 5.0, "funding_h": 8, "role": "reference", "half_spread_bp": { "BTC": 0.05, "ETH": 0.05 }, "top_usd": { "BTC": 1000000, "ETH": 500000 }, "latency_bp": 0.5, "fee_source": "Binance USDⓈ-M regular tier, no BNB discount" },
+  "pacifica":    { "maker_bp": 1.5, "taker_bp": 4.0, "funding_h": 1, "role": "not_wired", "why": "no stored price series and not in the fcopp live book yet", "fee_source": "Pacifica tier 1 (lib/venues.mjs)" }
+}

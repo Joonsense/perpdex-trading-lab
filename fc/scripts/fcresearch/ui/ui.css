@@ -1,0 +1,115 @@
+/* 디자인 = swan 리뉴얼 프로토타입 (BRAND.md·DESIGN.md round 34, ~/the design prototype).
+   하나의 강조색(Swan blue)·차가운 중성색·상승/하락은 움직이는 숫자만·앰버는 기준선과 경고만.
+   8749 허브는 owner 2026-11-19 "8077 디자인이 마음에 든다" 로 같은 디자인을 쓴다. 원본: ~/swan-farm/swan/farm/static/index.html. 글꼴은 로컬 assets/fonts. */
+@font-face{font-family:Geist;src:url(/assets/fonts/geist-latin.woff2) format('woff2');font-weight:100 900;font-display:swap}
+@font-face{font-family:'Geist Mono';src:url(/assets/fonts/geist-mono-latin.woff2) format('woff2');font-weight:100 900;font-display:swap}
+:root{
+  --bg:#f7f7f8;--surface:#ffffff;--surface-2:#f4f4f5;--surface-3:#e9e9ec;
+  --line:#e6e6e9;--line-2:#d4d4d8;--grid:#f0f0f2;
+  --text:#0b0b0f;--mute:#52525b;--dim:#71717a;--faint:#c4c4cc;
+  --accent:#2b4cff;--accent-soft:#ebefff;--accent-line:#c9d3ff;
+  --up:#0a7448;--down:#c42b31;--ref:#8a5a12;--ref-soft:#fbf3e4;
+  --s1:#2b4cff;--s2:#8aa0ff;--s3:#1a2f99;--s4:#c3cdff;--s5:#5470ff;--s6:#9aa3b2;--s7:#4f5a6b;
+  --mono:'Geist Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+  --sans:Geist,-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Segoe UI',sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0a0a0b;--surface:#111113;--surface-2:#18181b;--surface-3:#222226;
+    --line:#222226;--line-2:#2e2e33;--grid:#18181b;
+    --text:#ededef;--mute:#a1a1aa;--dim:#8b8b94;--faint:#3f3f46;
+    --accent:#6f8cff;--accent-soft:rgba(111,140,255,.12);--accent-line:rgba(111,140,255,.35);
+    --up:#3ccb8a;--down:#ff6369;--ref:#e3a34a;--ref-soft:rgba(227,163,74,.1);
+    --s1:#6f8cff;--s2:#aebdff;--s3:#3c58d6;--s4:#d6ddff;--s5:#2a3c96;--s6:#8a94a6;--s7:#4d5666;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0a0a0b;--surface:#111113;--surface-2:#18181b;--surface-3:#222226;
+  --line:#222226;--line-2:#2e2e33;--grid:#18181b;
+  --text:#ededef;--mute:#a1a1aa;--dim:#8b8b94;--faint:#3f3f46;
+  --accent:#6f8cff;--accent-soft:rgba(111,140,255,.12);--accent-line:rgba(111,140,255,.35);
+  --up:#3ccb8a;--down:#ff6369;--ref:#e3a34a;--ref-soft:rgba(227,163,74,.1);
+  --s1:#6f8cff;--s2:#aebdff;--s3:#3c58d6;--s4:#d6ddff;--s5:#2a3c96;--s6:#8a94a6;--s7:#4d5666;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text)}
+body{font:13px/20px var(--sans);-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums;overflow-x:hidden}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+.ok{color:var(--up)}.bad{color:var(--down)}.mute,.dim{color:var(--dim)}.warn{color:var(--ref)}
+.mono{font-family:var(--mono)}
+
+/* 상단 바 */
+.top{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.top-in{max-width:1600px;margin:0 auto;padding:10px 24px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:9px;font:600 15px/20px var(--sans);letter-spacing:-.01em}
+.brand .mk{width:28px;height:28px;border-radius:8px;background:var(--accent);display:grid;place-items:center}
+.brand .mk svg{width:16px;height:16px;stroke:#fff;fill:none;stroke-width:2}
+.brand i{font-style:normal;color:var(--accent)}
+.badge{font:500 12px/16px var(--sans);padding:2px 8px;border-radius:6px;border:1px solid var(--line-2);color:var(--mute)}
+.badge.paper{color:var(--ref);background:var(--ref-soft);border-color:color-mix(in srgb,var(--ref) 30%,transparent)}
+.feeds{display:flex;gap:12px;flex-wrap:wrap;font:500 12px/16px var(--sans);color:var(--dim)}
+.feeds .d{display:inline-block;width:6px;height:6px;border-radius:999px;margin-right:5px;vertical-align:1px;background:var(--faint)}
+.feeds .on .d{background:var(--up)}.feeds .off .d{background:var(--down)}
+.sp{flex:1}
+.seg{display:inline-flex;background:var(--surface-2);border-radius:6px;padding:2px;gap:2px}
+.seg button{height:24px;padding:0 10px;border-radius:5px;font:500 12px/24px var(--sans);color:var(--dim);white-space:nowrap}
+.seg button:hover{color:var(--text)}
+.seg button.on{background:var(--surface);color:var(--text);box-shadow:0 0 0 1px var(--line)}
+.icon-btn{width:32px;height:32px;border:1px solid var(--line-2);border-radius:6px;display:grid;place-items:center;color:var(--dim)}
+.icon-btn:hover{color:var(--text)}
+.icon-btn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8}
+
+/* 페이지 */
+.page{max-width:1600px;margin:0 auto;padding:24px 24px 48px}
+.ph{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:16px}
+.ph h1{font:600 20px/28px var(--sans);margin:0;letter-spacing:-.01em}
+.ph .meta{font:12px/16px var(--sans);color:var(--dim);padding-bottom:4px}
+.ph .sp{flex:1}
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:12px}
+.s12{grid-column:span 12}.s8{grid-column:span 8}.s7{grid-column:span 7}.s6{grid-column:span 6}.s5{grid-column:span 5}.s4{grid-column:span 4}
+@media(max-width:1100px){.s8,.s7,.s6,.s5,.s4{grid-column:span 12}}
+@media(max-width:640px){.top-in,.page{padding-left:16px;padding-right:16px}
+  .seg{max-width:100%;overflow-x:auto;scrollbar-width:none}.ph>.seg{width:100%}.top-in{gap:10px}
+  canvas{height:220px}}
+.page,.grid,main{min-width:0;max-width:100%}
+
+/* 숫자 줄 (한 테두리, 셀 사이 1px) */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));background:var(--surface);border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-bottom:12px}
+.stat{padding:12px 16px;border-right:1px solid var(--line);min-width:0}
+.stat:last-child{border-right:0}
+.stat .l{font:500 12px/16px var(--sans);color:var(--dim)}
+.stat .v{font:600 28px/32px var(--sans);margin-top:6px;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stat .s{font:12px/16px var(--sans);color:var(--dim);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:640px){.stats{display:flex;overflow-x:auto}.stat{flex:0 0 150px}.stat .v{font-size:20px;line-height:28px}}
+
+/* 패널 */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;min-width:0;display:flex;flex-direction:column}
+.card>h2{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:0;padding:14px 16px 10px;font:600 15px/20px var(--sans);letter-spacing:-.01em}
+.card>h2 small{font:400 12px/16px var(--sans);color:var(--dim)}
+.card .body{padding:0 16px 14px;min-width:0}
+.card .foot{padding:10px 16px 12px;border-top:1px solid var(--line);font:12px/18px var(--sans);color:var(--dim);margin-top:auto}
+.note{font:12px/18px var(--sans);color:var(--dim)}
+.note b{color:var(--text);font-weight:500}
+
+/* 표 */
+.tw{overflow:auto;margin:0 -16px;padding:0 16px}
+table{width:100%;border-collapse:collapse}
+th{position:sticky;top:0;background:var(--surface);font:500 12px/16px var(--sans);color:var(--dim);text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{font:400 13px/20px var(--sans);padding:8px 12px;border-bottom:1px solid var(--line);white-space:nowrap;text-align:left}
+tr:last-child td{border-bottom:0}
+tbody tr:hover td{background:var(--surface-2)}
+td.n,th.n{text-align:right}
+td.n{font-family:var(--mono);font-weight:500}
+th:first-child,td:first-child{padding-left:0}th:last-child,td:last-child{padding-right:0}
+td.e{color:var(--faint)}
+code{font:12px/18px var(--mono);color:var(--mute);white-space:normal;word-break:break-all}
+
+/* 차트 */
+canvas{width:100%;height:280px;display:block}
+.legend{display:flex;gap:14px;flex-wrap:wrap;justify-content:flex-end;font:12px/16px var(--sans);color:var(--dim);padding:0 16px 8px}
+.legend i{display:inline-block;width:12px;height:2px;margin-right:6px;vertical-align:4px;border-radius:2px}
+.legend b{font:500 12px/16px var(--mono);color:var(--text);margin-left:4px}

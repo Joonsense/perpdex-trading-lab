@@ -1,0 +1,281 @@
+{
+ "_note": "Strategy scoring weights and thresholds (lib/learn/scoring.py). OBSERVATION ONLY: changing these changes the 판단 tab, never an order, a target or a shadow position. Components are in -1..1, penalties in 0..1; a missing component (null) is left out and the available weights are rescaled to the full weight; under min_coverage of the component weight the final score is not computed (insufficient_data). regime: a regime under its min confidence is low_confidence, a tie is ambiguous; only status ok feeds regime_fit or a final signal. combine: conflict_score = opposite strength / (own + opposite), strength = sum of status_weight.",
+ "weights": {
+  "historical": 1.0,
+  "recent": 1.0,
+  "live_shadow": 1.0,
+  "execution": 0.5,
+  "cost": 1.0,
+  "regime_fit": 0.5,
+  "data_quality": 0.5,
+  "freshness": 0.5,
+  "drawdown": 1.0,
+  "correlation": 0.5
+ },
+ "scale_bp": 20.0,
+ "holdout_min": -0.02,
+ "candidate_min": 1.0,
+ "select_min": 2.0,
+ "min_coverage": 0.6,
+ "regime": {
+  "coin_min_confidence": 0.8,
+  "market_min_confidence": 0.5
+ },
+ "combine": {
+  "max_conflict": 0.25,
+  "status_weight": {
+   "selected": 1.0,
+   "candidate": 0.6,
+   "active": 0.3,
+   "shadow_only": 0.3,
+   "insufficient_data": 0.2,
+   "paused": 0.1,
+   "rejected": 0.1
+  }
+ },
+ "sizing": {
+  "_note": "owner 2026-10-21 priorities: 1 win rate, 2 payoff per risk, 3 grow size step by step, 4 modest gain per trade, 5 balance grows, 6 one trade gains at most 10%, 7 sensible quick positions. Paper plans only.",
+  "risk_steps_pct": [
+   0.25,
+   0.5,
+   0.75,
+   1.0
+  ],
+  "start_step": 0,
+  "step_up": {
+   "window": 10,
+   "min_win_lo": 0.5,
+   "min_sum_r": 0.0
+  },
+  "step_down": {
+   "consec_losses": 2,
+   "drawdown_pct": 3.0
+  },
+  "max_trade_gain_pct_of_balance": 10.0,
+  "max_trade_gain_pct_of_margin": 10.0,
+  "max_leverage": 1.0,
+  "max_open_risk_pct": 2.0,
+  "max_plans_per_coin": 1,
+  "max_trade_risk_pct": 1.0,
+  "_note_tilt": "조건부 비중 배율을 곱한 뒤에도 1회 위험은 max_trade_risk_pct(%) 를 넘지 않음 (owner 2026-10-21 배율 올리기, 무리하지 않는 보유)",
+  "open_fit": true,
+  "mode": "notional",
+  "notional_steps_pct": [
+   5.0,
+   10.0,
+   15.0,
+   20.0
+  ],
+  "_note_mode": "owner 2026-10-21 지시로 고친 크기 방식: 잔고 대비 금액 비율 사다리(5→7.5→10→12.5%) + 열린 위험 한도에 걸리면 건너뛰지 않고 남은 자리에 맞춰 줄임(25% 이상 남을 때). 이전 위험 기준+전략 몫 자르기는 1년 연속 재생에서 $ 평균 손실 > 평균 이익 (변동성 큰 거래가 작게 잡히고, 동시 청산 이벤트의 큰 이익 거래를 한도 때문에 건너뜀). 이후 변경은 lib/learn/account.py 정책 탐색이 판정."
+ },
+ "plan": {
+  "risk_pct": 0.01,
+  "stop_atr": 2.0,
+  "zone_atr": 0.25,
+  "tp_r": [
+   1.0,
+   2.0,
+   3.0
+  ],
+  "tp_ratio": [
+   0.33,
+   0.33,
+   0.34
+  ],
+  "break_even_at_r": 1.0,
+  "trail_atr": 1.5,
+  "time_stop_bars": 16,
+  "signal_ttl_bars": 2
+ },
+ "venues": {
+  "_note": "HL = base price; other venues are inputs (lib/learn/xvenue.py). Only max_hl_dev_bp gates (market_data); the rest are flags.",
+  "max_hl_dev_bp": 25.0,
+  "min_fresh_venues": 3,
+  "ofi_against": -0.3,
+  "min_vol_5m_usd": 50000.0,
+  "funding_gap_h": 2.5e-05,
+  "max_hl_mark_dev_bp_hourly": 20.0
+ },
+ "freeze": {
+  "on": true,
+  "strategy": "liquidation_cascade_fade",
+  "until_n": 30,
+  "since": "2026-10-21",
+  "_note": "owner 2026-10-21 승인: 규칙 확장 멈춤. 판단 장부에 청산 페이드 실전 판단이 until_n 건 쌓일 때까지 fit·연구실·계좌 정책 자동 채택 정지 (lib/learn/freeze.py). 실시간 판단·엣지 약화 자동 보류·배율 사다리는 계속."
+ },
+ "verdict": {
+  "strategy": "liquidation_cascade_fade",
+  "since": "2026-10-21",
+  "registered": "2026-10-27",
+  "criteria": {
+   "n_min": 30,
+   "mean_bp_min": 10.0,
+   "win_min": 0.55,
+   "pf_min": 1.2,
+   "max_consec_losses": 6,
+   "sealed_min_n": 10,
+   "sample_exit": "original",
+   "consec_unit": "event",
+   "events_min": 25,
+   "event_lb_sigma": 1.28
+  },
+  "sha256": "7774f73a0e697a1f1645f3e940da03992d68e8b5a155e54029ed501d368230f1",
+  "_note": "owner 2026-10-21 사전 등록: 동결 해제 시 청산 페이드 판정 기준 (lib/learn/verdict.py). 데이터를 보기 전에 고정. 기준을 바꾸면 sha256 이 맞지 않아 판정하지 않음, 바꾸려면 운영자 승인 후 해시와 lib/tests/test_verdict.py 를 함께 고친다. owner 2026-10-21 확정: 승률 55% 유지. 실력이 IS 수준(59%)이어도 30건에서 승률 기준만으로 탈락할 확률 약 33% (추정, 이항) 를 감수함. | 2026-10-27 운영자 결정으로 재등록: 표본 = 원래 청산(4봉 보유, 20% 재앙 손절) 결과 orig_out, 최장 연패 = 사건(1시간 신호 묶음) 단위. 기준 수치는 그대로, 등록 시점 표본 3건(사건 2개). 이전 등록은 history. | 2026-11-01 운영자 결정 B 로 재등록: events_min 25 (그 전엔 insufficient), event_lb_sigma 1.28 (거래당 평균 - 1.28 x 사건 단위 표준오차 > 0). 기존 수치 그대로, 더 엄격하게만. 등록 시점 표본 16건. registered(표본 기준일)는 2026-10-27 유지.",
+  "futility": {
+   "min_n": 10,
+   "assume_mean_bp": 39.5,
+   "assume_win": 0.75,
+   "registered": "2026-10-22",
+   "seen_at_registration": {
+    "n": 2,
+    "ret_bp": [
+     -3.08,
+     -11.72
+    ]
+   },
+   "_note": "owner 2026-10-22 지시로 등록. 낙관 가정(남은 거래가 백테스트 뒤 구간 평균 39.5bp·승률 75% 를 낸다고 가정)으로도 30건 기준을 못 넘으면 30건 전에 탈락. 확정 탈락 2종(연패 초과·승 수 부족)은 가정 없이. 등록 시점에 판정 표본 2건(BTC 롱 -3.08·-11.72bp)을 본 상태였음을 기록. 바꾸려면 운영자 승인 + 해시·시험 함께.",
+   "sha256": "f4f03a10b73caad469e94334c744fc8373118b03d5df73594e348fec485ae299"
+  },
+  "history": [
+   {
+    "registered": "2026-10-21",
+    "criteria": {
+     "n_min": 30,
+     "mean_bp_min": 10.0,
+     "win_min": 0.55,
+     "pf_min": 1.2,
+     "max_consec_losses": 6,
+     "sealed_min_n": 10
+    },
+    "sha256": "e0553968e71e1c4ac139bfeb28eef048becf3a38f3df2df020b69a365ffce73c",
+    "replaced": "2026-10-27",
+    "by": "owner 2026-10-27 결정 15건 권장안 반영 (verdict_consec_events, verdict_exit_original)"
+   },
+   {
+    "registered": "2026-10-27",
+    "criteria": {
+     "n_min": 30,
+     "mean_bp_min": 10.0,
+     "win_min": 0.55,
+     "pf_min": 1.2,
+     "max_consec_losses": 6,
+     "sealed_min_n": 10,
+     "sample_exit": "original",
+     "consec_unit": "event"
+    },
+    "sha256": "d61062efd550fe5515338ecc54156637c71caafcf745e7dc31af21ccd3210023",
+    "replaced": "2026-11-01",
+    "by": "owner 2026-11-01 결정 B: 판정이 새 행마다 다시 읽혀 엣지 0 페이드가 어느 시점 통과할 확률 약 48% (시뮬레이션) -> 독립 사건 25개 + 사건 단위 하한 1.28 표준오차 (약 20%, +38bp 엣지 통과 약 73%, 추정). 더 엄격하게만"
+   }
+  ],
+  "amended": "2026-11-01"
+ },
+ "verdict_x": {
+  "strategy": "liquidation_cascade_fade@x",
+  "since": "2026-10-22",
+  "registered": "2026-10-27",
+  "criteria": {
+   "n_min": 30,
+   "mean_bp_min": 10.0,
+   "win_min": 0.52,
+   "pf_min": 1.2,
+   "max_consec_losses": 6,
+   "sealed_min_n": null,
+   "loss_le_win": true,
+   "sample_exit": "original",
+   "consec_unit": "event"
+  },
+  "sha256": "105fe6c05bc0ad111a3ffa54884e1b77834c668d3fdcb49b9ffddd59f4b8b3aa",
+  "rate_per_day": 1.768,
+  "coins": [
+   "AAVE",
+   "ADA",
+   "ARB",
+   "AVAX",
+   "BNB",
+   "ENA",
+   "HYPE",
+   "LINK",
+   "NEAR",
+   "PUMP",
+   "TAO",
+   "UNI",
+   "WLD",
+   "XMR",
+   "ZEC"
+  ],
+  "status": "proposed",
+  "reading": "기본 판정을 대신하지 않음 · 동결을 풀거나 늘리지 않음 · 탈락 = 준비 화면 경고(운영자 실주문 설계 자료) · 통과 = 기록만, 편입 없음",
+  "_note": "owner 2026-10-22 지시로 등록한 두 번째 사전 등록 판정 (증거 전용): 같은 청산 페이드를 확장 코인 15개 실전(판단 장부 observe_extra 행)에서. 기준은 기본 판정 원칙대로 앞 구간보다 낮게: 앞 구간 487건 승률 55.7% 평균 19.3bp PF 1.26 → 승률 52%·평균 10bp·PF 1.2 (기본 판정과 같은 10bp·1.2). 손실 ≤ 이익은 확장 코인 10월 holdout 32건이 걸린 바로 그 기준이라 넣음. sealed 는 기본 코인 전용이라 null. 속도 기준 rate_per_day 는 1년 백테스트 633건/358일 (해시 밖, 판정에 안 씀). 수치는 '합리적인 수치' 위임에 따른 제안값(status proposed), 운영자 확인 전까지 화면에 그렇게 표시. 읽기 규칙(reading)도 데이터 전에 고정. | 2026-10-22 정정: 정확한 가격 비율로 다시 계산하면 확장 15코인 앞 구간은 거래당 -0.2bp(승률 56.5%, 손실 215 > 이익 166bp)로 엣지가 없고 뒤 구간만 +49.7bp. 기준(승률 52%·10bp·PF 1.2·손실 ≤ 이익)과 해시는 그대로 둔다: 바꾸면 데이터를 본 뒤 고치는 것이 된다. 이 판정의 백테스트 근거가 한 국면뿐임을 읽을 때 감안.",
+  "futility": {
+   "min_n": 10,
+   "assume_mean_bp": 49.7,
+   "assume_win": 0.6438,
+   "registered": "2026-10-22",
+   "seen_at_registration": {
+    "n": 0,
+    "ret_bp": []
+   },
+   "_note": "owner 2026-10-22 조기 중단 규칙을 확장 코인 판정에도 같은 방식으로. 낙관 가정 = 확장 15코인 정확 계산 뒤 구간 평균·승률(앞 구간은 엣지 없음이라 일부러 낙관). 등록 시점 확장 코인 정산 표본 수는 seen_at_registration.",
+   "sha256": "2a46c62d0ac270b6bde8b06f3352914ba98f069f0f968df078be69ed660d43c4"
+  },
+  "history": [
+   {
+    "registered": "2026-10-22",
+    "criteria": {
+     "n_min": 30,
+     "mean_bp_min": 10.0,
+     "win_min": 0.52,
+     "pf_min": 1.2,
+     "max_consec_losses": 6,
+     "sealed_min_n": null,
+     "loss_le_win": true
+    },
+    "sha256": "27c941005353e55bbb72c9e4a8eccf0c40f6dff7a9cbf68ba8c6de6a3e12ee55",
+    "replaced": "2026-10-27",
+    "by": "owner 2026-10-27 결정 15건 권장안 반영 (verdict_consec_events, verdict_exit_original)"
+   }
+  ]
+ },
+ "verdict_sq": {
+  "strategy": "oi_funding_squeeze",
+  "since": "2026-10-27",
+  "registered": "2026-10-27",
+  "criteria": {
+   "n_min": 30,
+   "mean_bp_min": 10.0,
+   "win_min": 0.38,
+   "pf_min": 1.1,
+   "max_consec_losses": 6,
+   "sealed_min_n": null,
+   "consec_unit": "event"
+  },
+  "sha256": "cba2bd499baa17a2f48a54cf4f375acefb3180d0ebbcc2a23a5f3bbee32de915",
+  "rate_per_day": 0.45,
+  "status": "proposed",
+  "reading": "두 번째 수익원 후보의 실전 관찰 (증거 전용): 기본 판정·동결·실주문을 바꾸지 않음. 통과해도 실주문 편입은 따로 운영자 결정",
+  "_note": "owner 2026-10-27 결정 observe_squeeze (권장안 반영). 표본 = 판단 장부의 스퀴즈 신호, 그 신호의 검증 청산 결과(rule_out). 기준은 과거 2년(미사용) 488건 +29.5bp·PF 1.28·뒤 구간 승률 약 43% 보다 낮게: 거래당 10bp·승률 38%·PF 1.1·사건 연패 6. 파라미터가 봉우리라 실주문은 아님. 속도 기준 1년 백테스트 하루 0.45건. 등록 시점 장부 스퀴즈 행 0건."
+ },
+ "verdict_q": {
+  "strategy": "orb@quant:lighter_quant",
+  "since": "2026-10-30",
+  "registered": "2026-10-29",
+  "criteria": {
+   "n_min": 30,
+   "mean_bp_min": 5.0,
+   "win_min": 0.42,
+   "pf_min": 1.1,
+   "max_consec_losses": 8,
+   "sealed_min_n": null
+  },
+  "sha256": "70c1dff40525cc7a5ee11c68139a5bde2efa7c0bdf4701704f89b137cb8e7bd7",
+  "rate_per_day": 1.57,
+  "status": "proposed",
+  "reading": "증거 전용: quant 엔진 ORB 의 실전(페이퍼 체결) 확인. 통과해도 실돈 편입은 운영자 결정 · 탈락이면 ORB 를 실돈 후보에서 뺌 · 기본 판정·동결·지갑은 바꾸지 않음",
+  "tails": {
+   "pass": "증거 기록만: 실돈 편입은 운영자 결정 (읽기 규칙)",
+   "fail": "ORB 실돈 후보 제외 (읽기 규칙), 기본 판정·동결은 그대로"
+  },
+  "_note": "owner 2026-10-29 승인 (\"적용해서 배포푸쉬해라\", 앞서 물은 quant ORB 판정 사전 등록). 표본 = quant 엔진 lighter_quant 장부의 ORB 페이퍼 체결 (state/quant/trades.jsonl net_bp, 비용 후). since 2026-10-30: 등록 전에 본 15건(10-20~10-29, ORB 14건 거래당 +22bp 수준)은 빼고 앞으로의 체결만. 기준은 근거보다 낮게: 보드 1년 뒤 구간 443건 승률 45.6%·거래당 +4.8bp·PF 1.10, quant 엔진 자체 재생(2026-06-14~10-01, 폐기 전 버전) 171건 승률 49.7%·+13.4bp·PF 1.35·최장 연패 7 → 30건·거래당 5bp·승률 42%·PF 1.1·연패 8. 속도 rate_per_day 1.57 = 같은 재생 171건/109일 (해시 밖). 수치는 위임에 따른 제안값(status proposed)."
+ }
+}

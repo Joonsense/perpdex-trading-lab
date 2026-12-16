@@ -1,0 +1,7 @@
+{
+  "_note": "PAPER ONLY kill-switch. Breach -> writes <repo>/paper/state/PAUSED and all loops skip cycles. Resume: rm <repo>/paper/state/PAUSED",
+  "daily_loss_limit_pct": 2.0,
+  "max_drawdown_pct": 5.0,
+  "evidence_daily_loss_limit_pct": 2.0,
+  "evidence_max_drawdown_pct": 5.0
+}

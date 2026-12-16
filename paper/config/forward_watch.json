@@ -1,0 +1,258 @@
+{
+ "_note": "Forward observation of lab hypotheses (owner 2026-10-22: \"연구실 유망 가설의 실전 관찰 자동 연결\"). OBSERVATION ONLY: no",
+ "watch": {
+  "btc_lead_lag": {
+   "params": {
+    "k": 3.5,
+    "lag": 0.33,
+    "H": 4
+   },
+   "tf": "15m",
+   "since": "2026-10-21 22:46:00+00:00",
+   "registered": "2026-10-21",
+   "source": "lab hold 2026-10-21",
+   "criteria": {
+    "n_min": 30,
+    "mean_bp_min": 11.0,
+    "win_min": 0.53,
+    "pf_min": 1.2,
+    "max_consec_losses": 6
+   },
+   "status": "retired",
+   "live_data": "ok",
+   "basis": {
+    "is_": {
+     "n": 59,
+     "win": 0.5763,
+     "win_lo": 0.4493,
+     "mean_bp": 44.73,
+     "sum_bp": 2639.3,
+     "pf": 1.875,
+     "worst_bp": -942.4,
+     "avg_win_bp": 166.39,
+     "avg_loss_bp": 120.72,
+     "payoff": 1.378,
+     "ev_per_risk": 0.3706,
+     "hold_bars": null
+    },
+    "oos": {
+     "n": 41,
+     "win": 0.6341,
+     "win_lo": 0.4812,
+     "mean_bp": 43.92,
+     "sum_bp": 1800.8,
+     "pf": 2.82,
+     "worst_bp": -177.8,
+     "avg_win_bp": 107.32,
+     "avg_loss_bp": 65.96,
+     "payoff": 1.627,
+     "ev_per_risk": 0.6659,
+     "hold_bars": null
+    }
+   },
+   "sha256": "4e03ea50a732b063",
+   "confirmed": {
+    "at": "2026-10-22",
+    "by": "owner",
+    "words": "합리적인 수치로 ㄱㄱ",
+    "note": "제안값 그대로 확정. 손익분기 승률 약 42% (앞 구간 평균 이익/손실 비), 30건 승률 표준오차 약 9%p → 진짜 58% 여도 53% 미달 확률 약 30% (추정), 청산 페이드 판정이 받아들인 오탈락(약 33%)과 같은 수준"
+   },
+   "retired": "2026-10-27",
+   "retired_why": "owner 2026-10-27 결정 drop_lead_lag: 시스템이 쓴 적 없는 과거 2년에서 15분 -11.2bp(562건, 두 해 모두 마이너스), 5분 -1.5bp(2413건)"
+  },
+  "fade_fund_neg": {
+   "params": {
+    "k": 4.0,
+    "oi_drop": 0.02,
+    "H": 4
+   },
+   "tf": "15m",
+   "since": "2026-10-21 23:56:00+00:00",
+   "registered": "2026-10-21",
+   "source": "lab fail/wait_sample 2026-10-21",
+   "criteria": {
+    "n_min": 30,
+    "mean_bp_min": 13.1,
+    "win_min": 0.72,
+    "pf_min": 1.2,
+    "max_consec_losses": 6
+   },
+   "status": "proposed",
+   "live_data": "ok",
+   "basis": {
+    "is_": {
+     "n": 95,
+     "win": 0.7895,
+     "win_lo": 0.6971,
+     "mean_bp": 120.36,
+     "pf": 6.495,
+     "worst_bp": -402.6,
+     "avg_win_bp": 180.2,
+     "avg_loss_bp": 104.04,
+     "payoff": 1.732,
+     "ev_per_risk": 1.1568,
+     "hold_bars": null
+    },
+    "oos": {
+     "n": 13,
+     "win": 0.7692,
+     "win_lo": 0.4974,
+     "mean_bp": 52.43,
+     "pf": 3.543,
+     "worst_bp": -148.0,
+     "avg_win_bp": 94.96,
+     "avg_loss_bp": 89.34,
+     "payoff": 1.063,
+     "ev_per_risk": 0.5869,
+     "hold_bars": null
+    }
+   },
+   "sha256": "228e19461735786f"
+  },
+  "btc_lead_lag_5m": {
+   "params": {
+    "k": 3.0,
+    "lag": 0.33,
+    "H": 6
+   },
+   "tf": "5m",
+   "since": "2026-10-21 23:56:00+00:00",
+   "registered": "2026-10-21",
+   "source": "lab fail/wait_sample 2026-10-21",
+   "criteria": {
+    "n_min": 30,
+    "mean_bp_min": 5.0,
+    "win_min": 0.43,
+    "pf_min": 1.2,
+    "max_consec_losses": 6
+   },
+   "status": "retired",
+   "live_data": "ok",
+   "basis": {
+    "is_": {
+     "n": 366,
+     "win": 0.4836,
+     "win_lo": 0.4328,
+     "mean_bp": 28.25,
+     "sum_bp": 10341.0,
+     "pf": 1.841,
+     "worst_bp": -418.1,
+     "avg_win_bp": 127.93,
+     "avg_loss_bp": 65.1,
+     "payoff": 1.965,
+     "ev_per_risk": 0.434,
+     "hold_bars": null
+    },
+    "oos": {
+     "n": 155,
+     "win": 0.5355,
+     "win_lo": 0.4571,
+     "mean_bp": 15.69,
+     "sum_bp": 2432.2,
+     "pf": 1.523,
+     "worst_bp": -267.9,
+     "avg_win_bp": 85.38,
+     "avg_loss_bp": 64.65,
+     "payoff": 1.321,
+     "ev_per_risk": 0.2427,
+     "hold_bars": null
+    }
+   },
+   "sha256": "18fce7e85b64e475",
+   "entry_path": {
+    "at_s": 60,
+    "max_record_lag_s": 30,
+    "min_n": 20,
+    "max_decay_share": 0.5,
+    "basis_mean_bp": 15.69,
+    "status": "proposed"
+   },
+   "retired": "2026-10-27",
+   "retired_why": "owner 2026-10-27 결정 drop_lead_lag: 시스템이 쓴 적 없는 과거 2년에서 15분 -11.2bp(562건, 두 해 모두 마이너스), 5분 -1.5bp(2413건)"
+  },
+  "fade_crash_day": {
+   "params": {
+    "k": 5.4,
+    "btc": 0.028,
+    "H": 4
+   },
+   "tf": "15m",
+   "since": "2026-11-01 15:25:00+00:00",
+   "registered": "2026-11-01",
+   "source": "lab.discrim + deep 2026-11-02 (a181ce3, a4423f8: rule and edges committed before the result)",
+   "criteria": {
+    "n_min": 30,
+    "mean_bp_min": 27.7,
+    "win_min": 0.73,
+    "pf_min": 1.2,
+    "max_consec_losses": 6
+   },
+   "status": "proposed",
+   "live_data": "ok",
+   "basis": {
+    "is_": {
+     "n": 51,
+     "win": 0.7843,
+     "mean_bp": 110.87,
+     "pf": 2.991,
+     "avg_win_bp": 212.34,
+     "avg_loss_bp": 258.15
+    },
+    "oos": {
+     "n": 6,
+     "win": 1.0,
+     "mean_bp": 184.95,
+     "pf": null,
+     "avg_win_bp": 184.95,
+     "avg_loss_bp": null
+    }
+   },
+   "sha256": "93b1b880db9c249d"
+  },
+  "fade_crash_day_b2": {
+   "params": {
+    "k": 5.4,
+    "btc": 0.02,
+    "H": 4
+   },
+   "tf": "15m",
+   "since": "2026-11-02 10:05:00+00:00",
+   "registered": "2026-11-02",
+   "source": "lab.crash_ev.variant btc2 2026-11-02 (owner '최대한 이익을 보고 승률 좋기'; chosen by a neighbour scan of the same five years: exploratory, observed beside fade_crash_day)",
+   "criteria": {
+    "n_min": 30,
+    "mean_bp_min": 19.1,
+    "win_min": 0.58,
+    "pf_min": 1.2,
+    "max_consec_losses": 6
+   },
+   "status": "proposed",
+   "live_data": "ok",
+   "basis": {
+    "is_": {
+     "n": 391,
+     "win": 0.632,
+     "mean_bp": 76.6,
+     "avg_win_bp": 223.8,
+     "avg_loss_bp": 176.0,
+     "pf": 2.18
+    },
+    "oos": {
+     "n": 88,
+     "win": 0.761,
+     "mean_bp": 78.9,
+     "avg_win_bp": 181.8,
+     "avg_loss_bp": 249.4,
+     "pf": 2.33
+    }
+   },
+   "sha256": "86135b85b63e869c"
+  }
+ },
+ "futility": {
+  "min_n": 10,
+  "registered": "2026-10-22",
+  "_note": "owner 2026-10-22 '조기 중단' 지시를 실전 관찰 가설 전부에 같은 방식으로: 확정 2종(연패 초과·승 수 부족) + 10건부터 예측 2종(남은 거래가 그 가설의 연구실 뒤 구간 평균·승률을 낸다는 낙관 가정으로도 기준 미달). 등록 시점 실전 관찰 정산 0건.",
+  "sha256": "c3444bb5eca1d2dc"
+ }
+}

@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>판정판 · 판단실</title>
+<link rel="icon" href="data:,">
+<script>try{const t=localStorage.getItem('farm-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="/ui.css">
+<style>
+.pill{display:inline-block;font:500 12px/16px var(--sans);padding:2px 8px;border-radius:6px;border:1px solid var(--line-2);white-space:nowrap}
+.pill.real{color:var(--up);border-color:color-mix(in srgb,var(--up) 35%,transparent);background:color-mix(in srgb,var(--up) 8%,transparent)}
+.pill.promising{color:var(--accent);border-color:var(--accent-line);background:var(--accent-soft)}
+.pill.watching{color:var(--dim)}
+.pill.rejected{color:var(--down);border-color:color-mix(in srgb,var(--down) 35%,transparent)}
+.stat.clk{cursor:pointer}.stat.clk:hover{background:var(--surface-2)}
+.stat.on{box-shadow:inset 0 -2px 0 var(--accent)}
+.stat .v.sm{font-size:20px;line-height:28px}
+.tries{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0;border-top:1px solid var(--line)}
+.tries .stat{border-bottom:0}
+.stall .v,.stall .s{color:var(--down)}
+tbody tr[data-h]{cursor:pointer}
+td.why{white-space:normal;min-width:240px;max-width:360px;color:var(--dim);font-size:12px;line-height:18px}
+td.area{color:var(--dim)}
+td.name{white-space:normal;min-width:200px}
+td.eta{font-size:12px;color:var(--dim);white-space:nowrap}
+.src{font:500 12px/16px var(--mono);color:var(--mute)}
+.ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.err{padding:16px;color:var(--down)}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="ph">
+    <h1>판정판</h1><span class="meta" id="meta">읽는 중</span>
+    <span class="sp"></span>
+    <div class="ctl"><div class="seg" id="show"></div><div class="seg" id="src"></div></div>
+  </div>
+  <div class="stats" id="kpis"></div>
+  <div class="grid">
+    <section class="card s12">
+      <h2>계속 시도하는 곳 <small>새 전략을 찾는 탐색이 멈추면 빨간색</small></h2>
+      <div class="tries" id="tries"></div>
+    </section>
+    <section class="card s12">
+      <h2>전략 판정 <small id="tmeta"></small></h2>
+      <div class="body"><div class="tw"><table id="tbl"></table></div></div>
+      <div class="foot">두 엔진은 따로 돌고, 이 표만 두 곳의 판정을 같은 칸으로 모읍니다. 검증 = 그 시스템의 엄격 기준 통과 · 유망 = 과거·재생 양수지만 앞으로 기록 부족 · 기록 쌓는 중 = 판정할 만큼 쌓이지 않음 · 기각 = 기준 실패. bp 는 거래당 비용 뒤 값 (8077 봇은 누적 % 를 건수로 나눈 추정). 5분마다 다시 읽습니다. 줄을 누르면 원래 화면으로 갑니다.</div>
+    </section>
+  </div>
+</div>
+<script type="module">
+import { rowHash } from '/hub.mjs';
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const num = (x, d = 0) => (x == null || !Number.isFinite(Number(x)) ? '–' : Number(x).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }));
+const bp = (x) => (x == null ? '<span class="mute">–</span>' : `<span class="${x > 0 ? 'ok' : x < 0 ? 'bad' : ''}">${x > 0 ? '+' : ''}${num(x, 1)}</span>`);
+const tm = (s) => (s ? new Date(s).toLocaleString('ko-KR', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }) : '–');
+const ST = { real: '검증', promising: '유망', watching: '기록 쌓는 중', rejected: '기각' };
+const ORDER = ['real', 'promising', 'watching', 'rejected'];
+let D = null;
+
+function state() { const q = new URLSearchParams(location.hash.slice(1)); return { show: q.get('show') || 'kept', src: q.get('src') || '' }; }
+function go(o) { const s = { ...state(), ...o }; const q = new URLSearchParams(); if (s.show !== 'kept') q.set('show', s.show); if (s.src) q.set('src', s.src); location.hash = q.toString(); }
+function open(link) {
+  if (!link) return;
+  const h = rowHash(link);
+  if (!h) return;
+  if (window.top !== window) window.top.location.hash = h; else location.href = '/#' + h;
+}
+
+function paint() {
+  if (!D) return;
+  const { show, src } = state();
+  $('show').innerHTML = [['kept', '걸러진 것만'], ['all', '전체'], ...ORDER.map((s) => [s, ST[s]])].map(([k, l]) => `<button data-show="${k}" class="${show === k ? 'on' : ''}">${l}</button>`).join('');
+  $('src').innerHTML = [['', '두 시스템'], ['8749', '8749'], ['8077', '8077']].map(([k, l]) => `<button data-src="${k}" class="${src === k ? 'on' : ''}">${l}</button>`).join('');
+  const c = D.counts[src || 'all'];
+  const srcStat = (k, name) => { const x = D.sources[k]; return `<div class="stat"><div class="l">${k} · ${name}</div><div class="v sm ${x.ok ? '' : 'bad'}">${x.ok ? '읽음' : '못 읽음'}</div><div class="s" title="${esc(x.line)}">${esc(x.line || '–')}${x.at ? ' · ' + tm(x.at) : ''}</div></div>`; };
+  $('kpis').innerHTML = ORDER.map((s) => `<div class="stat clk ${show === s ? 'on' : ''}" data-show="${s}"><div class="l">${ST[s]}</div><div class="v ${s === 'real' && c[s] ? 'ok' : s === 'rejected' ? 'mute' : ''}">${num(c[s])}</div><div class="s">${s === 'rejected' ? '기본 화면에서는 숨김' : s === 'real' ? '엄격 기준 통과' : s === 'promising' ? '앞으로 기록 기다림' : '판정 전'}</div></div>`).join('')
+    + srcStat('8749', '시간 단위 기회·실주문') + srcStat('8077', '1초·1분 연구소·봇');
+  $('tries').innerHTML = (D.tries || []).map((x) => `<div class="stat ${x.stalled ? 'stall' : ''}"><div class="l">${esc(x.src)} · ${esc(x.name)}</div><div class="v sm">${x.d24 != null ? '+' + num(x.d24) : num(x.total)}</div><div class="s" title="${esc(x.line)}">${esc(x.line)}${x.d24 != null && x.total != null ? ' · 누적 ' + num(x.total) : ''} · ${tm(x.at)}</div></div>`).join('') || '<div class="stat"><div class="s">탐색 기록 없음</div></div>';
+  const rows = D.rows.filter((r) => (!src || r.src === src) && (show === 'all' || (show === 'kept' ? r.status !== 'rejected' : r.status === show)));
+  $('tmeta').textContent = `${num(rows.length)}줄 · 높은 상태부터, 같은 상태 안에서는 앞으로 성과 순`;
+  $('tbl').innerHTML = `<thead><tr><th>상태</th><th>출처</th><th>영역</th><th>전략·묶음</th><th class="n">과거 건수</th><th class="n">과거 거래당 bp</th><th class="n">하한</th><th class="n">앞으로 건수</th><th class="n">앞으로 거래당 bp</th><th>검증까지</th><th>근거</th></tr></thead><tbody>`
+    + (rows.map((r) => `<tr${rowHash(r.link) ? ` data-h="${esc(r.link)}"` : ''}><td><span class="pill ${r.status}">${ST[r.status]}</span></td><td class="src">${esc(r.src)}</td><td class="area">${esc(r.area)}</td><td class="name">${esc(r.name)}</td><td class="n">${r.n ? num(r.n) : '<span class="mute">–</span>'}</td><td class="n">${bp(r.net_bps)}</td><td class="n">${bp(r.lo_bps)}</td><td class="n">${r.fwd_n != null ? num(r.fwd_n) : '<span class="mute">–</span>'}</td><td class="n">${bp(r.fwd_bps)}</td><td class="eta">${r.eta ? `<span class="${r.eta.stuck ? 'mute' : ''}">${esc(r.eta.line)}</span>` : '<span class="mute">–</span>'}</td><td class="why">${esc(r.why || '')}</td></tr>`).join('')
+    || '<tr><td colspan="11" class="mute">해당 없음</td></tr>') + '</tbody>';
+}
+
+async function load() {
+  try {
+    const r = await fetch('/api/opps/board');
+    if (!r.ok) throw new Error('board ' + r.status);
+    D = await r.json();
+    $('meta').textContent = `두 시스템 판정 · ${tm(new Date())} 읽음`;
+    paint();
+  } catch (e) { $('meta').innerHTML = `<span class="bad">못 읽음: ${esc(e.message)}</span>`; }
+}
+document.addEventListener('click', (e) => {
+  const s = e.target.closest('[data-show]'); if (s) return go({ show: s.dataset.show });
+  const c = e.target.closest('[data-src]'); if (c) return go({ src: c.dataset.src });
+  const t = e.target.closest('tr[data-h]'); if (t) open(t.dataset.h);
+});
+window.addEventListener('hashchange', paint);
+window.addEventListener('storage', (e) => { if (e.key === 'farm-theme' && (e.newValue === 'light' || e.newValue === 'dark')) document.documentElement.dataset.theme = e.newValue; });
+load(); setInterval(load, 300000);
+</script>
+</body>
+</html>

@@ -1,0 +1,38 @@
+<b>Funding spreads · top 5</b>
+Snapshot 2026-10-19 07:40 UTC (live sample, not delayed)
+7 venues · $10,000 per leg · net assumes 7-day hold
+
+<b>1. PAXG</b>
+Long Lighter (1h) · Short Hyperliquid (1h)
+Gross +42.5% APR · Net +35.4% APR
+Breakeven 28.2h · Cost 0.137% (fees 0.090% + slippage 0.046%)
+<i>both legs receive funding</i>
+
+<b>2. TSLA</b>
+Long Variational (8h) · Short Lighter (1h)
+Gross +37.7% APR · Net +34.4% APR
+Breakeven 14.6h · Cost 0.063% (fees 0.000% + slippage 0.063%)
+<i>different settlement intervals; one leg at 0% (market may be closed)</i>
+
+<b>3. SOXL</b>
+Long Variational (8h) · Short Lighter (1h)
+Gross +39.4% APR · Net +34.2% APR
+Breakeven 22.2h · Cost 0.100% (fees 0.000% + slippage 0.100%)
+<i>different settlement intervals; one leg at 0% (market may be closed)</i>
+
+<b>4. MSTR</b>
+Long Lighter (1h) · Short Bybit (8h)
+Gross +40.4% APR · Net +28.8% APR
+Breakeven 48.2h · Cost 0.223% (fees 0.110% + slippage 0.113%)
+<i>different settlement intervals</i>
+
+<b>5. AMZN</b>
+Long Variational (8h) · Short Lighter (1h)
+Gross +24.6% APR · Net +20.8% APR
+Breakeven 25.7h · Cost 0.072% (fees 0.000% + slippage 0.072%)
+<i>different settlement intervals</i>
+
+APR = current rate annualized; rates change every hour. Cost = taker fees + order-book slippage, open and close, both legs.
+Real-time, all symbols, custom thresholds: Pro waitlist {{WAITLIST_URL}}
+
+<i>Data only, not financial advice. Not available in South Korea.</i>

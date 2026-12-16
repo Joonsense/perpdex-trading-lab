@@ -1,0 +1,27 @@
+{
+  "_comment": "Venues shown anywhere on the site (owner 2026-10-01). Only owner adds or removes entries. Order = display order. Ids must be in lib/venue-config.mjs KNOWN_VENUES. After editing: node scripts/build-venues-pages.mjs && node scripts/build-sitemap.mjs, commit, deploy.",
+  "venues": [
+    "hyperliquid",
+    "lighter",
+    "extended",
+    "variational",
+    "pacifica",
+    "bybit",
+    "backpack"
+  ],
+  "_comment_hold": "commercial_hold: venues whose terms do not clear commercial reuse (docs/commercial-2026-10-02/TERMS.md). Hidden from pages and APIs only while SWAN_COMMERCIAL=main or 1; still collected. owner decides.",
+  "commercial_hold": [
+    "variational",
+    "bybit",
+    "backpack"
+  ],
+  "_comment_planned": "planned: announced venues listed as one 'Coming soon' line under the venue tables. Not collected, not compared, no API calls. Facts in docs/venues-arcus-2026-10-02/ARCUS.md. owner moves an id into venues when it has code (KNOWN_VENUES).",
+  "planned": [
+    {
+      "id": "arcus",
+      "name": "Arcus",
+      "url": "https://arcus.xyz",
+      "note": "perps and stock tokens on Robinhood Chain"
+    }
+  ]
+}

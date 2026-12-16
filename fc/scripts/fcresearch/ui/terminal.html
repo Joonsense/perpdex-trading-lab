@@ -1,0 +1,736 @@
+<!doctype html>
+<html lang="ko" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quant Intelligence Terminal · local</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/swan.css">
+<style>
+  body { margin: 0; background: var(--bg); color: var(--text); }
+  .top { position: sticky; top: 0; z-index: 30; background: rgba(var(--bg-rgb), .96); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); }
+  .bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding-top: var(--space-2); padding-bottom: var(--space-2); }
+  .brand { font-weight: 600; font-size: var(--fs-md); white-space: nowrap; margin-right: var(--space-2); }
+  .pill { font-size: var(--fs-xs); border-radius: var(--radius-ctl); padding: 2px 8px; white-space: nowrap; border: 1px solid var(--border-strong); color: var(--text-mid); }
+  .pill.amber { color: var(--amber); border-color: rgba(var(--amber-rgb), .5); }
+  .ctl { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; margin-left: auto; }
+  input, select, button { font: inherit; font-size: var(--fs-sm); color: var(--text); background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius-ctl); min-height: var(--control-height); padding: 0 10px; max-width: 100%; box-sizing: border-box; }
+  input[type=search] { width: 200px; }
+  button { cursor: pointer; } button:hover { background: var(--surface-2); }
+  button.on { border-color: var(--accent); color: var(--accent); }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  nav.tabs { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: thin; }
+  nav.tabs a { color: var(--text-mid); text-decoration: none; border-bottom: 2px solid transparent; min-height: var(--control-height); display: inline-flex; align-items: center; padding: 0 12px; white-space: nowrap; font-size: var(--fs-md); }
+  nav.tabs a[aria-current="page"] { color: var(--text); border-bottom-color: var(--accent); }
+  main.wrap { padding-top: var(--space-6); padding-bottom: 96px; }
+  h1 { font-size: var(--fs-xl); margin: 0 0 var(--space-2); letter-spacing: var(--ls-title); }
+  h2 { margin: var(--sec-gap) 0 var(--space-3); font-size: var(--fs-lg); }
+  h3 { margin: 0 0 var(--space-2); font-size: var(--fs-md); }
+  .lede { color: var(--text-mid); font-size: var(--fs-md); line-height: var(--lh-prose); margin: 0 0 var(--space-4); max-width: 860px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: var(--space-3); }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)); gap: var(--space-3); }
+  .grid > *, .grid2 > * { min-width: 0; }
+  .tile, .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); padding: var(--card-pad); min-width: 0; }
+  .tile .k { font-size: var(--fs-xs); color: var(--text-dim); }
+  .tile .v { font-size: var(--fs-xl); font-weight: 600; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .tile .s { font-size: var(--fs-xs); color: var(--text-mid); margin-top: 4px; line-height: 1.45; }
+  .tile.click, .card.click { cursor: pointer; } .tile.click:hover, .card.click:hover { border-color: var(--border-strong); background: var(--surface-2); }
+  .note { font-size: var(--fs-sm); color: var(--text-mid); line-height: var(--lh-prose); }
+  .warn { border-left: 3px solid var(--amber); }
+  .bad { border-left: 3px solid var(--loss); }
+  .good { border-left: 3px solid var(--gain); }
+  .tw { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-card); }
+  table { border-collapse: collapse; width: 100%; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
+  th, td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
+  th { background: var(--surface-2); color: var(--text-mid); font-weight: 500; }
+  th.sort { cursor: pointer; user-select: none; } th.sort:hover { color: var(--text); }
+  th[aria-sort="ascending"]::after { content: " ▲"; } th[aria-sort="descending"]::after { content: " ▼"; }
+  td.num, th.num { text-align: right; }
+  tr.click { cursor: pointer; } tr.click:hover td { background: var(--surface-2); }
+  .pos { color: var(--gain); } .neg { color: var(--loss); } .dim { color: var(--text-dim); } .amb { color: var(--amber); }
+  .b { display: inline-block; font-size: var(--fs-xs); padding: 1px 8px; border-radius: 99px; border: 1px solid var(--border-strong); white-space: nowrap; }
+  .b.validated { color: var(--gain); border-color: var(--gain); }
+  .b.promising_unverified { color: var(--amber); border-color: var(--amber); }
+  .b.rejected { color: var(--loss); border-color: var(--loss); }
+  .b.data_insufficient { color: var(--text-dim); border-style: dashed; }
+  .b.assume { color: var(--amber); border-style: dashed; border-color: var(--amber); }
+  .wrapcell { white-space: normal; min-width: 220px; max-width: 460px; line-height: 1.45; }
+  .row { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; margin-bottom: var(--space-3); }
+  .chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+  .chips button { min-height: 36px; border-radius: 99px; }
+  svg text { fill: var(--chart-tick); font-size: 11px; font-family: var(--font-display); }
+  ul.tight { margin: 4px 0; padding-left: 18px; } ul.tight li { margin: 4px 0; line-height: 1.5; }
+  .empty { border: 1px dashed var(--border-strong); border-radius: var(--radius-card); padding: var(--card-pad); color: var(--text-mid); }
+  .err { color: var(--loss); }
+  .kv { display: grid; grid-template-columns: minmax(110px, auto) 1fr; gap: 6px 14px; font-size: var(--fs-sm); }
+  .kv dt { color: var(--text-dim); } .kv dd { margin: 0; line-height: 1.5; min-width: 0; overflow-wrap: anywhere; }
+  .hcard h3 { display: flex; gap: var(--space-2); align-items: flex-start; justify-content: space-between; }
+  .hcard .meta { font-size: var(--fs-xs); color: var(--text-dim); margin-bottom: var(--space-2); }
+  .hcard .r { font-size: var(--fs-sm); color: var(--text-mid); line-height: 1.5; }
+  .hcard .nums { display: flex; gap: var(--space-4); margin-top: var(--space-2); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
+  .cmp { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-xs); color: var(--text-mid); min-height: 36px; cursor: pointer; }
+  .cmp input { min-height: 18px; width: 18px; height: 18px; }
+  aside.drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(640px, 100vw); background: var(--surface); border-left: 1px solid var(--border-strong); z-index: 50; overflow-y: auto; transform: translateX(100%); transition: transform .18s ease; box-shadow: -12px 0 32px rgba(0,0,0,.35); }
+  aside.drawer.open { transform: none; }
+  aside.drawer .dh { position: sticky; top: 0; background: var(--surface); border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-4); z-index: 2; }
+  aside.drawer .dh h2 { margin: 0; font-size: var(--fs-md); flex: 1; min-width: 0; }
+  aside.drawer .db { padding: var(--space-4); }
+  aside.drawer section { margin-bottom: var(--space-4); }
+  .scrim { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 40; display: none; }
+  .scrim.open { display: block; }
+  .tray { position: fixed; left: 0; right: 0; bottom: 0; z-index: 35; background: rgba(var(--surface-rgb), .98); border-top: 1px solid var(--border-strong); display: none; }
+  .tray.open { display: block; }
+  .tray .bar { justify-content: space-between; }
+  .heat td { text-align: center; min-width: 54px; }
+  .legend { display: flex; flex-wrap: wrap; gap: var(--space-3); font-size: var(--fs-xs); color: var(--text-mid); }
+  .legend i { display: inline-block; width: 14px; height: 3px; vertical-align: middle; margin-right: 4px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  @media (max-width: 720px) {
+    input[type=search] { width: 100%; }
+    .ctl { margin-left: 0; width: 100%; }
+    .ctl > * { flex: 1 1 auto; }
+    main.wrap { padding-top: var(--space-4); }
+    .kv { grid-template-columns: 1fr; gap: 2px; } .kv dd { margin-bottom: 8px; }
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap bar">
+    <span class="brand" data-t="brand">퀀트 인텔리전스 터미널</span>
+    <span class="pill" id="runPill">…</span>
+    <span class="pill amber" data-t="readonly">읽기 전용 · 실거래 없음</span>
+    <div class="ctl">
+      <label class="sr" for="q" data-t="search">검색</label>
+      <input type="search" id="q" placeholder="검색" data-tp="search" autocomplete="off">
+      <label class="sr" for="period" data-t="period">기간</label>
+      <select id="period" aria-label="기간">
+        <option value="all" data-t="p_all">전체 기간</option>
+        <option value="is" data-t="p_is">학습 구간 (IS)</option>
+        <option value="oos" data-t="p_oos">검증 구간 (OOS)</option>
+        <option value="90d" data-t="p_90d">최근 90일</option>
+        <option value="30d" data-t="p_30d">최근 30일</option>
+      </select>
+      <a class="b" href="/opps" data-t="opps_link">기회 지휘실</a>
+      <button id="lang" aria-label="language">EN</button>
+    </div>
+  </div>
+  <nav class="wrap tabs" id="tabs" aria-label="screens"></nav>
+</header>
+<main class="wrap" id="main" tabindex="-1"><p class="dim">…</p></main>
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="dTitle">
+  <div class="dh"><h2 id="dTitle"></h2><button id="dClose" aria-label="close">✕</button></div>
+  <div class="db" id="dBody"></div>
+</aside>
+<div class="tray" id="tray"><div class="wrap bar"><span id="trayTxt"></span><span class="row" style="margin:0"><button id="trayClear"></button><button id="trayGo" class="on"></button></span></div></div>
+
+<script>
+'use strict';
+const I18N = {
+  ko: {
+    opps_link: '기회 지휘실', brand: '퀀트 인텔리전스 터미널', readonly: '읽기 전용 · 실거래 없음', search: '검색', period: '기간',
+    p_all: '전체 기간', p_is: '학습 구간 (IS)', p_oos: '검증 구간 (OOS)', p_90d: '최근 90일', p_30d: '최근 30일',
+    t_cmd: '기회 명령 센터', t_explore: '전략 탐색', t_board: '전략 순위', t_lab: '백테스트 랩', t_replay: '거래 재생', t_market: '시장 구조', t_dq: '데이터 품질',
+    cmd_lede: '공개 자료로 세운 가설을 같은 규칙으로 검증한 결과입니다. 비용을 모두 뺀 숫자만 보여 주고, 메이커 체결을 가정한 수익은 확정 수익으로 세지 않습니다.',
+    validated_none: '검증 통과 전략 없음', validated_none_s: '후보 기준(OOS 독립 사건 20개, DSR 0.5, 1봉 지연 후 양수)을 모두 넘은 전략이 아직 없습니다.',
+    opp: '지금 볼 만한 기회', opp_none: '유망 후보가 없습니다.', warnings: '읽기 전에 알아야 할 정정',
+    res_end: '아래 검증 결과의 데이터 끝', res_end_s: '과거 데이터 연구는 주 1회(월 04:30) 다시 받아 다시 돌립니다. 실시간 기회는 아래 칸에서 매시간 갱신됩니다.',
+    live: '실시간 기회', live_s: '매시간 스캔, 기회 지휘실과 같은 데이터', scan_age: '스캔', data_lag: '데이터 지연',
+    live_active: '지금 활성 기회', live_tracked: '7일 추적', paper_ready_s: '페이퍼 검증으로 넘길 수 있음 (확정 수익 아님)',
+    analyzing_s: '조건 충족 여부 확인 중', lab_k: '1초 데이터 연구소 판정', lab_s: '미시구조·체제 10가족 엄격 판정 (다른 화면)',
+    unprof_s: '비용을 빼면 손실', insuf_s: '사례가 적어 판단 보류',
+    live_cols: ['코인·종류', '상태', '거래소', '순 bp', '1시간 지연 bp', '사례', '보류 사유'],
+    exp_total: '실험 조합 수', exp_s: '독립 검정 수가 아님', ind_units: '독립 단위',
+    basis_fix: '거래소 간 가격차 정정', basis_s: '기본 체결 → 1봉 지연', funding_fix: '펀딩 과대 계상 정정', funding_s: '공개 정산 대비 엔진 장부',
+    net_before_after: '순익 전 → 후', dq_series: '데이터 시리즈', dq_s: '등급 분포',
+    by_area: '영역별 판정', area: '영역', status: '판정', all: '전체', compare: '비교', compare_n: '비교할 전략', clear: '비우기', open_cmp: '비교 보기',
+    sort: '정렬', s_status: '판정순', s_oos: 'OOS 수익순', s_name: '이름순', s_n: '표본순',
+    mechanism: '메커니즘', data: '필요 자료', holding: '보유 시간', costs: '비용', constraints: '제약', reason: '판정 이유', evidence: '근거', needed: '확정하려면 필요한 것', need: '검증에 필요한 자료',
+    view_lab: '백테스트 랩에서 보기', view_replay: '거래 재생 보기', view_market: '감사 보기',
+    scenario: '비용 시나리오', sc_base: '기본 (테이커)', sc_latency1: '1봉 지연', sc_cost2x: '비용 2배', sc_size10k: '1만 달러', sc_size100k: '10만 달러', sc_maker: '메이커 (가정)',
+    col_strategy: '전략', col_oos: 'OOS bp/거래', col_is: 'IS bp/거래', col_n: 'OOS n', col_ind: '독립 사건', col_ci: 'OOS CI95 bp', col_mdd: '최대 낙폭 USD', col_hold: '평균 보유 h', col_cost: '비용 USD', col_dsr: 'DSR', col_grade: '등급',
+    board_lede: '거래당 bp 는 1천 달러 명목 기준, 수수료·슬리피지·펀딩을 모두 뺀 값입니다. 메이커 시나리오는 체결 가정이라 확정 수익이 아닙니다.',
+    maker_badge: '가정', strategy: '전략', side: '구간', is: 'IS', oos: 'OOS',
+    lab_lede: '전략별 누적 순익 곡선 (거래당 1천 달러). 기간 선택이 곡선과 지표에 적용됩니다.',
+    equity: '누적 순익 (USD)', trades_n: '거래 수', net: '순익', mdd: '최대 낙폭', scen_bars: '시나리오별 OOS bp/거래',
+    lat_sweep: '체결 지연별 OOS bp/거래', vrp: '변동성 위험 프리미엄 (내재 vs 실현)', rates: '온체인 금리 회전',
+    replay_lede: '거래를 누르면 결정 시점 자료, 진입·청산, 청산 이유, 기대 손익, 데이터 품질, 체결 가정을 보여 줍니다.',
+    t_signal: '결정 시각', t_entry: '진입', t_exit: '청산', exit_reason: '청산 이유', hours: '보유 h', gross: '총손익', funding: '펀딩', fees: '수수료', slip: '슬리피지', legs: '레그',
+    expected: '결정 시점 기대 손익', expected_s: '같은 전략 IS 평균 (실현 아님)', fill: '체결 가정', decision_data: '결정 시점 자료', dq_at: '해당 시리즈 품질', price_chart: '가격 (각 레그 정규화, 진입=0)',
+    sort_time: '시간순', sort_net: '수익 큰 순', sort_worst: '손실 큰 순', no_trades: '이 구간에 거래가 없습니다.',
+    market_lede: '수익처럼 보이던 숫자를 뜯어본 감사 결과와 시장 구조 자료입니다.',
+    basis_audit: '거래소 간 가격차 (basis_xv) 감사', events: '시장 사건', findings: '발견',
+    funding_audit: '펀딩 과대 계상 감사', before: '정정 전', after: '정정 후', by_venue: '거래소별', cause: '원인',
+    corr: '전략 간 일별 손익 상관', vrp_series: '내재(IV)와 실현(RV) 변동성',
+    dq_lede: '시리즈별 결측·등급·출처입니다. 등급이 낮은 자료로 나온 결과는 그만큼 낮춰 읽어야 합니다.',
+    grade: '등급', venue: '거래소', kind: '종류', rows: '행 수', missing: '결측', first: '시작', last: '끝', source: '출처', failures: '수집 실패',
+    independence: '실험 수와 독립성', ind_cols: ['전략', '격자 시행', '종목(쌍)', '조합', 'OOS 거래', 'OOS 독립 사건', 'DSR 보정 시행'],
+    nodata: '자료 없음', loading: '불러오는 중', error: '불러오기 실패', close: '닫기',
+    reasons: { max_hold: '최대 보유 도달', repeg: '페그 복귀', stop: '손절', sl: '손절', tp: '익절', target: '목표 도달', converge: '가격차 수렴', end: '구간 끝', flip: '신호 반전', time: '시간 종료', exit_signal: '청산 신호' },
+  },
+  en: {
+    opps_link: 'Opportunity center', brand: 'Quant Intelligence Terminal', readonly: 'Read only · no live trading', search: 'Search', period: 'Period',
+    p_all: 'All periods', p_is: 'In sample (IS)', p_oos: 'Out of sample (OOS)', p_90d: 'Last 90 days', p_30d: 'Last 30 days',
+    t_cmd: 'Command Center', t_explore: 'Strategy Explorer', t_board: 'Leaderboard', t_lab: 'Backtest Lab', t_replay: 'Trade Replay', t_market: 'Market Structure', t_dq: 'Data Quality',
+    cmd_lede: 'Hypotheses built on public data, tested under one rule set. Every number is net of costs; maker fill profits are assumptions and never counted as confirmed.',
+    validated_none: 'No validated strategy', validated_none_s: 'Nothing has passed every candidate check yet (20 independent OOS events, DSR 0.5, positive after one bar delay).',
+    opp: 'Opportunities worth a look', opp_none: 'No promising candidate.', warnings: 'Corrections to know first',
+    res_end: 'Data end of the study below', res_end_s: 'The historical study is refetched and rerun weekly (Mon 04:30). Live opportunities below refresh every hour.',
+    live: 'Live opportunities', live_s: 'hourly scan, same data as the command room', scan_age: 'scan', data_lag: 'data lag',
+    live_active: 'Active now', live_tracked: 'tracked 7d', paper_ready_s: 'ready for paper validation (not confirmed profit)',
+    analyzing_s: 'checking conditions', lab_k: '1s data lab verdicts', lab_s: 'microstructure and regime, strict gate (other screen)',
+    unprof_s: 'loses after costs', insuf_s: 'too few episodes to judge',
+    live_cols: ['Coin / type', 'Status', 'Venues', 'Net bp', '1h delayed bp', 'Episodes', 'Held because'],
+    exp_total: 'Experiment configs', exp_s: 'not independent tests', ind_units: 'independent units',
+    basis_fix: 'Cross venue gap correction', basis_s: 'base fill → one bar delay', funding_fix: 'Funding over statement fix', funding_s: 'engine book vs public settlements',
+    net_before_after: 'net before → after', dq_series: 'Data series', dq_s: 'grade mix',
+    by_area: 'Verdicts by area', area: 'Area', status: 'Status', all: 'All', compare: 'Compare', compare_n: 'strategies to compare', clear: 'Clear', open_cmp: 'Open compare',
+    sort: 'Sort', s_status: 'By status', s_oos: 'By OOS return', s_name: 'By name', s_n: 'By sample',
+    mechanism: 'Mechanism', data: 'Data needed', holding: 'Holding time', costs: 'Costs', constraints: 'Constraints', reason: 'Why this verdict', evidence: 'Evidence', needed: 'Needed to confirm', need: 'Data needed to test',
+    view_lab: 'Open in Backtest Lab', view_replay: 'Open trade replay', view_market: 'Open audit',
+    scenario: 'Cost scenario', sc_base: 'Base (taker)', sc_latency1: 'One bar delay', sc_cost2x: 'Costs x2', sc_size10k: '$10k size', sc_size100k: '$100k size', sc_maker: 'Maker (assumed)',
+    col_strategy: 'Strategy', col_oos: 'OOS bp/trade', col_is: 'IS bp/trade', col_n: 'OOS n', col_ind: 'Indep. events', col_ci: 'OOS CI95 bp', col_mdd: 'Max DD USD', col_hold: 'Avg hold h', col_cost: 'Costs USD', col_dsr: 'DSR', col_grade: 'Grade',
+    board_lede: 'bp per trade on $1k notional, net of fees, slippage and funding. The maker scenario is a fill assumption, not a confirmed profit.',
+    maker_badge: 'assumed', strategy: 'Strategy', side: 'Split', is: 'IS', oos: 'OOS',
+    lab_lede: 'Cumulative net per strategy ($1k per trade). The period selector applies to the curve and metrics.',
+    equity: 'Cumulative net (USD)', trades_n: 'Trades', net: 'Net', mdd: 'Max drawdown', scen_bars: 'OOS bp/trade by scenario',
+    lat_sweep: 'OOS bp/trade by fill delay', vrp: 'Volatility risk premium (implied vs realized)', rates: 'On chain rate rotation',
+    replay_lede: 'Click a trade for the data at decision time, entry and exit, exit reason, expected P&L, data quality and fill assumptions.',
+    t_signal: 'Decision time', t_entry: 'Entry', t_exit: 'Exit', exit_reason: 'Exit reason', hours: 'Hold h', gross: 'Gross', funding: 'Funding', fees: 'Fees', slip: 'Slippage', legs: 'Legs',
+    expected: 'Expected P&L at decision', expected_s: 'strategy IS mean (not realized)', fill: 'Fill assumption', decision_data: 'Data at decision', dq_at: 'Series quality', price_chart: 'Price (each leg normalized, entry = 0)',
+    sort_time: 'By time', sort_net: 'Best first', sort_worst: 'Worst first', no_trades: 'No trades in this period.',
+    market_lede: 'Audits of numbers that looked like profit, plus market structure data.',
+    basis_audit: 'Cross venue gap (basis_xv) audit', events: 'Market events', findings: 'Findings',
+    funding_audit: 'Funding over statement audit', before: 'Before', after: 'After', by_venue: 'By venue', cause: 'Cause',
+    corr: 'Daily P&L correlation between strategies', vrp_series: 'Implied (IV) vs realized (RV) volatility',
+    dq_lede: 'Gaps, grade and source per series. Results built on weak series deserve less weight.',
+    grade: 'Grade', venue: 'Venue', kind: 'Kind', rows: 'Rows', missing: 'Missing', first: 'First', last: 'Last', source: 'Source', failures: 'Fetch failures',
+    independence: 'Experiment count and independence', ind_cols: ['Strategy', 'Grid trials', 'Items', 'Configs', 'OOS trades', 'OOS indep. events', 'DSR trials'],
+    nodata: 'No data', loading: 'Loading', error: 'Load failed', close: 'Close',
+    reasons: { max_hold: 'max hold', repeg: 're-peg', stop: 'stop', sl: 'stop', tp: 'take profit', target: 'target', converge: 'gap converged', end: 'end of split', flip: 'signal flip', time: 'time exit', exit_signal: 'exit signal' },
+  },
+};
+const ST_ORDER = ['validated', 'promising_unverified', 'rejected', 'data_insufficient'];
+const SCEN = ['base', 'latency1', 'cost2x', 'size10k', 'size100k', 'maker'];
+const S = {
+  lang: localStorage.getItem('fct.lang') || 'ko', period: localStorage.getItem('fct.period') || 'all',
+  q: '', cache: {}, cmp: JSON.parse(localStorage.getItem('fct.cmp') || '[]'),
+  ex: { area: 'all', status: 'all', sort: 'status' },
+  board: { scen: 'base', sort: 'status', dir: 1, status: 'all' },
+  lab: { id: null }, rp: { id: null, side: 'oos', sort: 'time' },
+  dq: { venue: 'all', kind: 'all', grade: 'all', sort: 'missing', dir: -1 },
+};
+const L = () => I18N[S.lang];
+const t = (k) => L()[k] ?? I18N.ko[k] ?? k;
+const pick = (x) => x == null ? '' : typeof x === 'string' || typeof x === 'number' ? String(x) : Array.isArray(x) ? x.map(pick).join(' · ') : (x[S.lang] ?? x.ko ?? x.en ?? '');
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const nf = (x, d = 2) => x == null || !Number.isFinite(+x) ? '—' : (+x).toLocaleString('en-US', { maximumFractionDigits: d, minimumFractionDigits: 0 });
+const sgn = (x, d = 2) => x == null || !Number.isFinite(+x) ? '<span class="dim">—</span>' : `<span class="${+x > 0 ? 'pos' : +x < 0 ? 'neg' : ''}">${+x > 0 ? '+' : ''}${nf(x, d)}</span>`;
+const dt = (ms, withTime = true) => ms ? new Date(ms).toISOString().slice(0, withTime ? 16 : 10).replace('T', ' ') + (withTime ? 'Z' : '') : '—';
+const badge = (st) => `<span class="b ${esc(st)}">${esc(pick(S.cache.status?.[st]) || st)}</span>`;
+const DAY = 864e5;
+
+async function api(path) {
+  if (S.cache[path]) return S.cache[path];
+  const r = await fetch(path);
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error || r.status);
+  S.cache[path] = j;
+  return j;
+}
+
+// ---------- period helpers ----------
+function splitFor(id, P) {
+  // minute data strategies split at m1_split, hourly at h1_split; HL and depth have their own windows
+  if (['basis_xv', 'meanrev', 'momentum'].includes(id)) return P.m1_split;
+  if (id === 'liquidity') return P.depth_split;
+  return P.h1_split;
+}
+function periodRange(id) {
+  const P = S.cache.periods || {}, end = P.end || Date.now();
+  if (S.period === '90d') return { from: end - 90 * DAY, to: end, sides: ['is', 'oos'] };
+  if (S.period === '30d') return { from: end - 30 * DAY, to: end, sides: ['is', 'oos'] };
+  if (S.period === 'is') return { from: 0, to: splitFor(id, P), sides: ['is'] };
+  if (S.period === 'oos') return { from: splitFor(id, P), to: end, sides: ['oos'] };
+  return { from: 0, to: end, sides: ['is', 'oos'] };
+}
+
+// ---------- charts (plain SVG) ----------
+function lineChart(series, o = {}) {
+  const W = o.w || 720, H = o.h || 220, pl = 52, pr = 12, pt = 12, pb = 26;
+  const all = series.flatMap((s) => s.pts);
+  if (!all.length) return `<div class="empty">${t('nodata')}</div>`;
+  let x0 = Math.min(...all.map((p) => p[0])), x1 = Math.max(...all.map((p) => p[0]));
+  let y0 = Math.min(o.zero ? 0 : Infinity, ...all.map((p) => p[1])), y1 = Math.max(o.zero ? 0 : -Infinity, ...all.map((p) => p[1]));
+  if (x1 === x0) x1 = x0 + 1; if (y1 === y0) { y1 += 1; y0 -= 1; }
+  const X = (x) => pl + ((x - x0) / (x1 - x0)) * (W - pl - pr), Y = (y) => pt + (1 - (y - y0) / (y1 - y0)) * (H - pt - pb);
+  const ticks = [y0, (y0 + y1) / 2, y1];
+  let g = ticks.map((v) => `<line x1="${pl}" x2="${W - pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--chart-grid)"/><text x="${pl - 6}" y="${Y(v) + 4}" text-anchor="end">${nf(v, Math.abs(v) < 10 ? 2 : 0)}</text>`).join('');
+  if (o.zero && y0 < 0 && y1 > 0) g += `<line x1="${pl}" x2="${W - pr}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--chart-axis)" stroke-dasharray="3 3"/>`;
+  const fx = o.xfmt || ((x) => dt(x, false));
+  g += `<text x="${pl}" y="${H - 6}">${esc(fx(x0))}</text><text x="${W - pr}" y="${H - 6}" text-anchor="end">${esc(fx(x1))}</text>`;
+  for (const m of o.marks || []) if (m.x >= x0 && m.x <= x1) g += `<line x1="${X(m.x)}" x2="${X(m.x)}" y1="${pt}" y2="${H - pb}" stroke="${m.color}" stroke-dasharray="4 3"/><text x="${X(m.x) + 4}" y="${pt + 10}" style="fill:${m.color}">${esc(m.label)}</text>`;
+  for (const s of series) {
+    if (!s.pts.length) continue;
+    const d = s.pts.map((p, i) => `${i ? 'L' : 'M'}${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join('');
+    g += `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="1.75"${s.dash ? ' stroke-dasharray="4 3"' : ''}/>`;
+  }
+  const leg = series.length > 1 ? `<div class="legend">${series.map((s) => `<span><i style="background:${s.color}"></i>${esc(s.label)}</span>`).join('')}</div>` : '';
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${esc(o.label || '')}">${g}</svg>${leg}`;
+}
+function barChart(rows, o = {}) {
+  // rows: [{label, value, tone}] horizontal bars around zero
+  if (!rows.length) return `<div class="empty">${t('nodata')}</div>`;
+  const W = o.w || 640, rh = 30, H = rows.length * rh + 10, lw = o.lw || 150;
+  const m = Math.max(...rows.map((r) => Math.abs(r.value ?? 0)), 1e-9);
+  const mid = lw + (W - lw - 70) / 2, half = (W - lw - 70) / 2;
+  let g = `<line x1="${mid}" x2="${mid}" y1="0" y2="${H}" stroke="var(--chart-axis)"/>`;
+  rows.forEach((r, i) => {
+    const v = r.value ?? 0, w = (Math.abs(v) / m) * half, y = i * rh + 6;
+    const col = r.tone === 'assume' ? 'var(--amber)' : v >= 0 ? 'var(--gain)' : 'var(--loss)';
+    g += `<text x="${lw - 8}" y="${y + 14}" text-anchor="end">${esc(r.label)}</text>`;
+    g += `<rect x="${v >= 0 ? mid : mid - w}" y="${y}" width="${Math.max(w, 1)}" height="18" rx="3" fill="${col}" opacity="${r.tone === 'assume' ? .55 : .85}"${r.tone === 'assume' ? ' stroke="var(--amber)" stroke-dasharray="3 2"' : ''}/>`;
+    g += `<text x="${v >= 0 ? mid + w + 6 : mid - w - 6}" y="${y + 14}" text-anchor="${v >= 0 ? 'start' : 'end'}" style="fill:var(--text)">${r.value == null ? '—' : nf(v)}</text>`;
+  });
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${esc(o.label || '')}">${g}</svg>`;
+}
+
+// ---------- drawer & compare tray ----------
+const $ = (id) => document.getElementById(id);
+let lastFocus = null;
+function openDrawer(title, html) {
+  lastFocus = document.activeElement;
+  $('dTitle').innerHTML = title; $('dBody').innerHTML = html;
+  $('drawer').classList.add('open'); $('drawer').setAttribute('aria-hidden', 'false'); $('scrim').classList.add('open');
+  $('drawer').scrollTop = 0; $('dClose').focus();
+}
+function closeDrawer() {
+  $('drawer').classList.remove('open'); $('drawer').setAttribute('aria-hidden', 'true'); $('scrim').classList.remove('open');
+  if (lastFocus) lastFocus.focus();
+}
+function renderTray() {
+  const n = S.cmp.length;
+  $('tray').classList.toggle('open', n > 0);
+  $('trayTxt').textContent = `${t('compare_n')}: ${n}/3`;
+  $('trayClear').textContent = t('clear'); $('trayGo').textContent = t('open_cmp');
+  $('trayGo').disabled = n < 2;
+}
+function toggleCmp(id, on) {
+  S.cmp = S.cmp.filter((x) => x !== id);
+  if (on) S.cmp.push(id);
+  if (S.cmp.length > 3) S.cmp.shift();
+  localStorage.setItem('fct.cmp', JSON.stringify(S.cmp));
+  renderTray();
+  document.querySelectorAll('input[data-cmp]').forEach((el) => { el.checked = S.cmp.includes(el.dataset.cmp); });
+}
+async function openCompare() {
+  const V = await api('/api/terminal/verdicts');
+  const items = S.cmp.map((id) => V.items.find((i) => i.id === id)).filter(Boolean);
+  const rows = [
+    [t('status'), (i) => badge(i.status)], [t('area'), (i) => esc(pick(i.area_label))],
+    [t('col_oos'), (i) => sgn(i.oos_bps)], [t('col_is'), (i) => sgn(i.is_bps)], [t('col_n'), (i) => nf(i.oos_n, 0)], [t('col_ind'), (i) => nf(i.effective_n, 0)],
+    [t('sc_latency1'), (i) => sgn(i.latency1_bps)], [t('sc_maker'), (i) => i.maker_bps_assumed == null ? '—' : `${sgn(i.maker_bps_assumed)} <span class="b assume">${t('maker_badge')}</span>`],
+    [t('col_dsr'), (i) => nf(i.dsr, 3)], [t('col_hold'), (i) => nf(i.avg_hours, 1)], [t('holding'), (i) => esc(pick(i.holding))], [t('costs'), (i) => esc(pick(i.costs))],
+    [t('reason'), (i) => esc(pick(i.reason))], [t('needed'), (i) => esc(pick(i.needed || i.need))],
+  ];
+  const html = `<div class="tw"><table><thead><tr><th></th>${items.map((i) => `<th>${esc(pick(i.title))}</th>`).join('')}</tr></thead><tbody>${rows.map(([k, f]) => `<tr><th>${esc(k)}</th>${items.map((i) => `<td class="wrapcell">${f(i)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  openDrawer(esc(t('compare')), html);
+}
+
+// ---------- hypothesis detail ----------
+async function openHypo(id) {
+  const V = await api('/api/terminal/verdicts');
+  const i = V.items.find((x) => x.id === id);
+  if (!i) return;
+  const ev = (i.evidence || []).filter((e) => e.value != null && e.value !== '');
+  const links = [];
+  if (i.test?.kind === 'strategy') links.push(`<a class="b" href="#lab?id=${esc(i.id)}">${t('view_lab')}</a>`, `<a class="b" href="#replay?id=${esc(i.id)}">${t('view_replay')}</a>`);
+  if (i.audit || i.id === 'carry_xv' || i.test?.kind === 'study') links.push(`<a class="b" href="#market">${t('view_market')}</a>`);
+  const html = `
+    <section><div class="row">${badge(i.status)}<span class="b">${esc(pick(i.area_label))}</span>${i.grade ? `<span class="b">${t('col_grade')} ${esc(String(i.grade).slice(0, 1))}</span>` : ''}</div>
+      <div class="card ${i.status === 'rejected' ? 'bad' : i.status === 'promising_unverified' ? 'warn' : i.status === 'validated' ? 'good' : ''}"><h3>${t('reason')}</h3><p class="note" style="margin:0">${esc(pick(i.reason))}</p></div></section>
+    ${ev.length ? `<section><h3>${t('evidence')}</h3><div class="tw"><table><tbody>${ev.map((e) => `<tr><td class="wrapcell">${esc(pick(e))}${e.tone === 'assume' ? ` <span class="b assume">${t('maker_badge')}</span>` : ''}</td><td class="num ${e.tone === 'loss' ? 'neg' : e.tone === 'assume' ? 'amb' : ''}">${esc(e.value)}</td></tr>`).join('')}</tbody></table></div></section>` : ''}
+    <section><dl class="kv">
+      <dt>${t('mechanism')}</dt><dd>${esc(pick(i.mechanism))}</dd>
+      <dt>${t('data')}</dt><dd>${esc(pick(i.data))}</dd>
+      <dt>${t('holding')}</dt><dd>${esc(pick(i.holding))}</dd>
+      <dt>${t('costs')}</dt><dd>${esc(pick(i.costs))}</dd>
+      <dt>${t('constraints')}</dt><dd>${esc(pick(i.constraints))}</dd>
+      ${i.needed ? `<dt>${t('needed')}</dt><dd>${esc(pick(i.needed))}</dd>` : ''}
+      ${i.need ? `<dt>${t('need')}</dt><dd>${esc(pick(i.need))}</dd>` : ''}
+    </dl></section>
+    ${i.maker_bps_assumed != null ? `<section class="card warn note">${esc(pick(V.maker_note))}</section>` : ''}
+    <section class="row">${links.join('')}</section>`;
+  openDrawer(esc(pick(i.title)), html);
+}
+
+// ---------- screens ----------
+const SCREENS = ['cmd', 'explore', 'board', 'lab', 'replay', 'market', 'dq'];
+
+// live opportunity scan (same server, /api/opps, refreshed every hourly scan) so the home page is not only the frozen study
+async function liveOpps() {
+  let D;
+  try { D = await (await fetch('/api/opps/overview', { cache: 'no-store' })).json(); } catch { return ''; }
+  if (!D || !D.counts) return '';
+  const st = D.counts.by_status, h = D.health || {};
+  const tl = (k, v, s, cls = '', href = '/opps') => `<a class="tile click ${cls}" href="${href}" style="text-decoration:none;color:inherit"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></a>`;
+  const bp = (v) => v == null ? '—' : sgn(v);
+  const rows = (D.top.paper_ready || []).slice(0, 5).concat((D.top.analyzing || []).slice(0, 5));
+  const lab = (o, k) => pick(D.labels?.[o]?.[k]) || k;
+  return `<h2>${t('live')} <span class="dim" style="font-size:var(--fs-sm);font-weight:400">${t('live_s')} · ${t('scan_age')} ${nf(h.scan_age_h, 1)}h · ${t('data_lag')} ${nf(h.data_lag_h, 1)}h</span></h2>
+    <div class="grid">
+      ${tl(t('live_active'), `<span class="amb">${D.total_active}</span>`, `${t('live_tracked')} ${D.total_tracked}`)}
+      ${tl(lab('status', 'paper_ready'), `<span class="amb">${st.paper_ready}</span>`, t('paper_ready_s'), '', '/opps#/list?status=paper_ready')}
+      ${tl(lab('status', 'analyzing'), `<span>${st.analyzing}</span>`, t('analyzing_s'), '', '/opps#/list?status=analyzing')}
+      ${tl(lab('status', 'unprofitable'), `<span class="neg">${st.unprofitable}</span>`, t('unprof_s'), '', '/opps#/list?status=unprofitable')}
+      ${tl(lab('status', 'insufficient'), `<span class="dim">${st.insufficient}</span>`, t('insuf_s'), '', '/opps#/list?status=insufficient')}
+      ${tl(t('lab_k'), '<span class="dim">8077</span>', t('lab_s'), '', '/farm/#lab')}
+    </div>
+    ${rows.length ? `<div class="tw" style="margin-top:var(--space-3)"><table><thead><tr>${t('live_cols').map((c, k) => `<th class="${k >= 3 && k <= 5 ? 'num' : ''}">${esc(c)}</th>`).join('')}</tr></thead><tbody>
+      ${rows.map((r) => `<tr><td><a href="/opps#/item/${encodeURIComponent(r.id)}"><b>${esc(r.c)}</b></a> <span class="dim">${esc(lab('type', r.type))}</span></td><td>${badgeOpp(lab('status', r.status), r.status)}</td><td>${esc(r.venues || '')}</td><td class="num">${bp(r.net_bps)}</td><td class="num">${bp(r.d1_mean)}</td><td class="num">${nf(r.episodes, 0)}</td><td class="dim">${esc((r.why || []).map((w) => lab('reason', w)).join(' · '))}</td></tr>`).join('')}
+    </tbody></table></div>` : ''}`;
+}
+const badgeOpp = (label, st) => `<span class="b ${st === 'paper_ready' ? 'promising_unverified' : st === 'unprofitable' ? 'rejected' : 'data_insufficient'}">${esc(label)}</span>`;
+
+async function scrCmd(el) {
+  const O = await api('/api/terminal/overview');
+  if (O.empty) { el.innerHTML = `<div class="empty">${esc(O.note)}</div>`; return; }
+  const c = O.counts, b = O.corrections.basis, f = O.corrections.funding, ind = O.independence;
+  const tile = (k, v, s, cls = '', href = '') => `<div class="tile ${cls}${href ? ' click' : ''}"${href ? ` data-href="${href}" tabindex="0" role="link"` : ''}><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
+  const stTiles = ST_ORDER.map((st) => tile(esc(pick(O.status[st])), `<span class="${st === 'validated' ? 'pos' : st === 'rejected' ? 'neg' : st === 'promising_unverified' ? 'amb' : 'dim'}">${c[st]}</span>`,
+    st === 'validated' && !c[st] ? esc(t('validated_none_s')) : '', st === 'validated' && !c[st] ? 'warn' : '', `#explore?status=${st}`)).join('');
+  const areaRows = {};
+  const V = await api('/api/terminal/verdicts');
+  for (const i of V.items) { const a = pick(i.area_label); areaRows[a] ??= { validated: 0, promising_unverified: 0, rejected: 0, data_insufficient: 0 }; areaRows[a][i.status]++; }
+  el.innerHTML = `
+    <h1>${t('t_cmd')}</h1><p class="lede">${t('cmd_lede')}</p>
+    <div class="note dim">${t('res_end')} ${dt(O.periods?.end, false)} · ${t('res_end_s')}</div>
+    <div class="grid">${stTiles}</div>
+    ${await liveOpps()}
+    <h2>${t('opp')}</h2>
+    ${O.top.length ? `<div class="grid2">${O.top.map((i) => `<div class="card click hcard warn" data-hypo="${esc(i.id)}" tabindex="0" role="button"><h3><span>${esc(pick(i.title))}</span>${badge(i.status)}</h3><div class="r">${esc(pick(i.reason))}</div><div class="nums"><span>${t('col_oos')} ${sgn(i.oos_bps)}</span><span>${t('col_ind')} ${nf(i.effective_n, 0)}</span></div></div>`).join('')}</div>` : `<div class="empty">${t('opp_none')}</div>`}
+    <h2>${t('warnings')}</h2>
+    <div class="grid">
+      ${b ? tile(t('basis_fix'), `${sgn(b.base_bps)} → ${sgn(b.lat1_bps)}`, `${t('basis_s')} · ${t('events')} ${b.events} / OOS ${b.oos_n}`, 'bad', '#market') : tile(t('basis_fix'), t('nodata'), '')}
+      ${f ? tile(t('funding_fix'), `x${nf(f.ratio)} <span class="dim" style="font-size:var(--fs-md)">(x${nf(f.ratio_all)})</span>`, `${t('funding_s')} · ${t('net_before_after')} ${sgn(f.before.net_before)} → ${sgn(f.before.net_after)} USD`, 'bad', '#market') : tile(t('funding_fix'), t('nodata'), '')}
+      ${tile(t('exp_total'), nf(O.experiments_total, 0), `${t('exp_s')} · ${t('ind_units')} ${ind.rows.length} / OOS ${nf(ind.totals?.oos_clusters ?? ind.rows.reduce((a, r) => a + r.oos_clusters, 0), 0)}`, 'warn', '#cmd-ind')}
+      ${O.quality ? tile(t('dq_series'), nf(O.quality.series, 0), `${Object.entries(O.quality.grades).map(([g, n]) => `${esc(g)} ${n}`).join(' · ')} · ${t('failures')} ${O.quality.failures}`, '', '#dq') : tile(t('dq_series'), t('nodata'), '')}
+    </div>
+    <div class="card warn note" style="margin-top:var(--space-3)">${esc(pick(O.maker_note))}</div>
+    <h2>${t('by_area')}</h2>
+    <div class="tw"><table><thead><tr><th>${t('area')}</th>${ST_ORDER.map((s) => `<th class="num">${esc(pick(O.status[s]))}</th>`).join('')}</tr></thead><tbody>
+      ${Object.entries(areaRows).map(([a, r]) => `<tr>${`<td>${esc(a)}</td>`}${ST_ORDER.map((s) => `<td class="num ${r[s] ? (s === 'rejected' ? 'neg' : s === 'promising_unverified' ? 'amb' : s === 'validated' ? 'pos' : '') : 'dim'}">${r[s]}</td>`).join('')}</tr>`).join('')}
+    </tbody></table></div>
+    <h2 id="cmd-ind">${t('independence')}</h2>
+    <p class="note">${esc(pick(ind.note))}</p>
+    <div class="tw"><table><thead><tr>${t('ind_cols').map((h, k) => `<th class="${k ? 'num' : ''}">${esc(h)}</th>`).join('')}</tr></thead><tbody>
+      ${ind.rows.map((r) => `<tr><td>${esc(r.id)}</td><td class="num">${r.trials}</td><td class="num">${r.items}</td><td class="num">${nf(r.configs, 0)}</td><td class="num">${nf(r.oos_n, 0)}</td><td class="num">${nf(r.oos_clusters, 0)}</td><td class="num">${r.dsr_trials ?? '—'}</td></tr>`).join('')}
+    </tbody></table></div>`;
+}
+
+async function scrExplore(el, params) {
+  const V = await api('/api/terminal/verdicts');
+  if (params.status) S.ex.status = params.status;
+  const areas = [...new Map(V.items.map((i) => [i.area, pick(i.area_label)])).entries()];
+  const draw = () => {
+    const q = S.q.toLowerCase();
+    let items = V.items.filter((i) => (S.ex.area === 'all' || i.area === S.ex.area) && (S.ex.status === 'all' || i.status === S.ex.status)
+      && (!q || [i.id, pick(i.title), pick(i.mechanism), pick(i.reason), pick(i.area_label)].join(' ').toLowerCase().includes(q)));
+    const rank = (s) => ST_ORDER.indexOf(s);
+    if (S.ex.sort === 'oos') items.sort((a, b) => (b.oos_bps ?? -1e9) - (a.oos_bps ?? -1e9));
+    else if (S.ex.sort === 'name') items.sort((a, b) => pick(a.title).localeCompare(pick(b.title)));
+    else if (S.ex.sort === 'n') items.sort((a, b) => (b.effective_n ?? -1) - (a.effective_n ?? -1));
+    else items.sort((a, b) => rank(a.status) - rank(b.status) || (b.oos_bps ?? -1e9) - (a.oos_bps ?? -1e9));
+    $('exList').innerHTML = items.length ? items.map((i) => `
+      <div class="card hcard click ${i.status === 'rejected' ? 'bad' : i.status === 'promising_unverified' ? 'warn' : i.status === 'validated' ? 'good' : ''}" data-hypo="${esc(i.id)}" tabindex="0" role="button">
+        <h3><span>${esc(pick(i.title))}</span>${badge(i.status)}</h3>
+        <div class="meta">${esc(pick(i.area_label))} · ${esc(pick(i.holding))}</div>
+        <div class="r">${esc(pick(i.reason))}</div>
+        <div class="nums"><span>${t('col_oos')} ${sgn(i.oos_bps)}</span><span>${t('col_ind')} ${i.effective_n == null ? '—' : nf(i.effective_n, 0)}</span></div>
+        <label class="cmp" data-stop="1"><input type="checkbox" data-cmp="${esc(i.id)}" ${S.cmp.includes(i.id) ? 'checked' : ''}> ${t('compare')}</label>
+      </div>`).join('') : `<div class="empty">${t('nodata')}</div>`;
+    document.querySelectorAll('#exStatus button').forEach((b) => b.classList.toggle('on', b.dataset.v === S.ex.status));
+  };
+  el.innerHTML = `
+    <h1>${t('t_explore')}</h1>
+    <div class="row">
+      <select id="exArea" aria-label="${t('area')}"><option value="all">${t('area')}: ${t('all')}</option>${areas.map(([k, v]) => `<option value="${esc(k)}" ${S.ex.area === k ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select>
+      <select id="exSort" aria-label="${t('sort')}">${['status', 'oos', 'n', 'name'].map((k) => `<option value="${k}" ${S.ex.sort === k ? 'selected' : ''}>${t('s_' + k)}</option>`).join('')}</select>
+      <div class="chips" id="exStatus"><button data-v="all">${t('all')} ${V.items.length}</button>${ST_ORDER.map((s) => `<button data-v="${s}">${esc(pick(V.status[s]))} ${V.counts[s]}</button>`).join('')}</div>
+    </div>
+    <div class="grid2" id="exList"></div>`;
+  $('exArea').onchange = (e) => { S.ex.area = e.target.value; draw(); };
+  $('exSort').onchange = (e) => { S.ex.sort = e.target.value; draw(); };
+  $('exStatus').onclick = (e) => { const b = e.target.closest('button'); if (b) { S.ex.status = b.dataset.v; draw(); } };
+  S.redraw = draw; draw();
+}
+
+async function scrBoard(el) {
+  const B = await api('/api/terminal/leaderboard');
+  const cols = [
+    ['status', t('status'), (r) => badge(r.status), (r) => ST_ORDER.indexOf(r.status)],
+    ['title', t('col_strategy'), (r) => `${esc(r.title)}<div class="dim" style="font-size:var(--fs-xs)">${esc(r.id)}</div>`, (r) => r.title],
+    ['oos', t('col_oos'), (r) => { const v = r.scenarios[S.board.scen] ?? (S.board.scen === 'base' ? r.oos_bps : null); return sgn(v) + (S.board.scen === 'maker' ? ` <span class="b assume">${t('maker_badge')}</span>` : ''); }, (r) => r.scenarios[S.board.scen] ?? r.oos_bps ?? -1e9, 1],
+    ['is', t('col_is'), (r) => sgn(r.is_bps), (r) => r.is_bps ?? -1e9, 1],
+    ['n', t('col_n'), (r) => nf(r.oos_n, 0), (r) => r.oos_n, 1],
+    ['ind', t('col_ind'), (r) => nf(r.oos_clusters, 0), (r) => r.oos_clusters, 1],
+    ['ci', t('col_ci'), (r) => r.oos_ci95_bps ? `${sgn(r.oos_ci95_bps[0])} ~ ${sgn(r.oos_ci95_bps[1])}` : '—', (r) => r.oos_ci95_bps?.[0] ?? -1e9, 1],
+    ['mdd', t('col_mdd'), (r) => sgn(r.oos_mdd_usd), (r) => r.oos_mdd_usd ?? -1e9, 1],
+    ['hold', t('col_hold'), (r) => nf(r.avg_hours, 1), (r) => r.avg_hours ?? 0, 1],
+    ['cost', t('col_cost'), (r) => nf(r.cost_usd), (r) => r.cost_usd ?? 0, 1],
+    ['dsr', t('col_dsr'), (r) => nf(r.dsr, 3), (r) => r.dsr ?? -1, 1],
+    ['grade', t('col_grade'), (r) => esc(String(r.grade || '').slice(0, 1)), (r) => r.grade || ''],
+  ];
+  const draw = () => {
+    const q = S.q.toLowerCase();
+    let rows = B.rows.filter((r) => (S.board.status === 'all' || r.status === S.board.status) && (!q || `${r.id} ${r.title} ${r.family}`.toLowerCase().includes(q)));
+    const c = cols.find((x) => x[0] === S.board.sort) || cols[0];
+    rows.sort((a, b) => { const A = c[3](a), Bv = c[3](b); const d = typeof A === 'string' ? A.localeCompare(Bv) : A - Bv; return (d || ((b.oos_bps ?? -1e9) - (a.oos_bps ?? -1e9))) * S.board.dir; });
+    $('bTbl').innerHTML = `<thead><tr>${cols.map(([k, h, , , num]) => `<th class="sort ${num ? 'num' : ''}" data-k="${k}" tabindex="0" ${S.board.sort === k ? `aria-sort="${S.board.dir > 0 ? 'ascending' : 'descending'}"` : ''}>${esc(h)}</th>`).join('')}</tr></thead>
+      <tbody>${rows.map((r) => `<tr class="click" data-hypo="${esc(r.id)}">${cols.map(([k, , f, , num]) => `<td class="${num ? 'num' : ''}">${f(r)}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${cols.length}" class="dim">${t('nodata')}</td></tr>`}</tbody>`;
+    document.querySelectorAll('#bScen button').forEach((b) => b.classList.toggle('on', b.dataset.v === S.board.scen));
+    document.querySelectorAll('#bStatus button').forEach((b) => b.classList.toggle('on', b.dataset.v === S.board.status));
+    $('bMaker').style.display = S.board.scen === 'maker' ? '' : 'none';
+  };
+  el.innerHTML = `
+    <h1>${t('t_board')}</h1><p class="lede">${t('board_lede')}</p>
+    <div class="row"><span class="dim">${t('scenario')}</span><div class="chips" id="bScen">${SCEN.map((s) => `<button data-v="${s}">${t('sc_' + s)}</button>`).join('')}</div></div>
+    <div class="row"><span class="dim">${t('status')}</span><div class="chips" id="bStatus"><button data-v="all">${t('all')}</button>${ST_ORDER.map((s) => `<button data-v="${s}">${esc(pick(B.status[s]))}</button>`).join('')}</div></div>
+    <div class="card warn note" id="bMaker" style="margin-bottom:var(--space-3)">${esc(pick(B.maker_note))}</div>
+    <div class="tw"><table id="bTbl"></table></div>`;
+  $('bScen').onclick = (e) => { const b = e.target.closest('button'); if (b) { S.board.scen = b.dataset.v; draw(); } };
+  $('bStatus').onclick = (e) => { const b = e.target.closest('button'); if (b) { S.board.status = b.dataset.v; draw(); } };
+  const sortBy = (k) => { if (S.board.sort === k) S.board.dir *= -1; else { S.board.sort = k; S.board.dir = k === 'status' || k === 'title' || k === 'grade' ? 1 : -1; } draw(); };
+  $('bTbl').onclick = (e) => { const th = e.target.closest('th.sort'); if (th) sortBy(th.dataset.k); };
+  $('bTbl').onkeydown = (e) => { const th = e.target.closest('th.sort'); if (th && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); sortBy(th.dataset.k); } };
+  S.redraw = draw; draw();
+}
+
+async function scrLab(el, params) {
+  const B = await api('/api/terminal/leaderboard');
+  const testable = B.rows.filter((r) => r.is_n || r.oos_n);
+  S.lab.id = params.id || S.lab.id || testable[0]?.id;
+  const r = B.rows.find((x) => x.id === S.lab.id);
+  el.innerHTML = `
+    <h1>${t('t_lab')}</h1><p class="lede">${t('lab_lede')}</p>
+    <div class="row"><label class="dim" for="labSel">${t('strategy')}</label><select id="labSel">${B.rows.map((x) => `<option value="${esc(x.id)}" ${x.id === S.lab.id ? 'selected' : ''}>${esc(x.title)} (${esc(x.id)})</option>`).join('')}</select> ${r ? badge(r.status) : ''}</div>
+    <div class="grid" id="labTiles"></div>
+    <h2>${t('equity')}</h2><div class="card" id="labEq"><p class="dim">${t('loading')}</p></div>
+    <div class="grid2" style="margin-top:var(--space-3)"><div class="card"><h3>${t('scen_bars')}</h3><div id="labScen"></div></div><div class="card" id="labExtra"></div></div>
+    <h2>${t('vrp')}</h2><div class="grid2" id="labVrp"></div>
+    <h2>${t('rates')}</h2><div id="labRates"></div>`;
+  $('labSel').onchange = (e) => { location.hash = `#lab?id=${e.target.value}`; };
+  if (r) {
+    $('labScen').innerHTML = barChart(SCEN.map((s) => ({ label: t('sc_' + s), value: r.scenarios[s] ?? null, tone: s === 'maker' ? 'assume' : null })), { label: t('scen_bars') });
+    const rg = periodRange(r.id);
+    const E = await api(`/api/terminal/equity?id=${encodeURIComponent(r.id)}&from=${Math.round(rg.from)}&to=${Math.round(rg.to)}`).catch(() => null);
+    if (E) {
+      const ser = rg.sides.filter((s) => E[s]?.n).map((s) => ({ label: t(s), color: s === 'is' ? 'var(--cat-blue)' : 'var(--accent)', pts: E[s].points }));
+      $('labEq').innerHTML = ser.length ? lineChart(ser, { zero: true, label: t('equity') }) : `<div class="empty">${t('no_trades')}</div>`;
+      $('labTiles').innerHTML = rg.sides.map((s) => `<div class="tile"><div class="k">${t(s)} · ${t('trades_n')}</div><div class="v">${nf(E[s]?.n, 0)}</div><div class="s">${t('net')} ${sgn(E[s]?.net)} USD · ${t('mdd')} ${sgn(E[s]?.mdd)}</div></div>`).join('')
+        + `<div class="tile"><div class="k">${t('col_oos')}</div><div class="v">${sgn(r.oos_bps)}</div><div class="s">${t('col_ci')} ${r.oos_ci95_bps ? r.oos_ci95_bps.map((x) => nf(x)).join(' ~ ') : '—'}</div></div>`
+        + `<div class="tile"><div class="k">${t('col_ind')}</div><div class="v">${nf(r.oos_clusters, 0)}</div><div class="s">DSR ${nf(r.dsr, 3)} · ${t('col_hold')} ${nf(r.avg_hours, 1)}</div></div>`;
+    } else $('labEq').innerHTML = `<div class="empty">${t('no_trades')}</div>`;
+    if (r.id === 'basis_xv') {
+      const A = await api('/api/terminal/audit');
+      $('labExtra').innerHTML = `<h3>${t('lat_sweep')}</h3>${barChart((A.latency_sweep || []).map((x) => ({ label: `${x.latency_bars} bar`, value: x.oos_bps })), { lw: 70 })}<p class="note">${esc(pick(A.verdict_text))}</p>`;
+    } else {
+      $('labExtra').innerHTML = `<h3>${t('reason')}</h3><p class="note">${esc((r.why || []).join(', ') || '—')}</p><dl class="kv"><dt>params</dt><dd>${esc(JSON.stringify(r.params))}</dd><dt>${t('ind_cols')[1]}</dt><dd>${r.n_trials} × ${r.items}</dd></dl>`;
+    }
+  }
+  const St = await api('/api/terminal/studies');
+  if (!St.empty) {
+    $('labVrp').innerHTML = Object.entries(St.vrp).map(([cur, v]) => {
+      const rg = periodRange('vrp');
+      const pts = (v.series || []).filter((p) => p[0] >= rg.from && p[0] <= rg.to);
+      return `<div class="card"><h3>${esc(cur)}</h3>${lineChart([{ label: 'IV', color: 'var(--accent)', pts: pts.map((p) => [p[0], p[1]]) }, { label: 'RV', color: 'var(--amber)', pts: pts.map((p) => [p[0], p[2]]) }], { label: cur })}
+        <p class="note">IS ${sgn(v.is?.net_mean_volpts)} · OOS ${sgn(v.oos?.net_mean_volpts)} vol pts (t ${nf(v.oos?.t_nonoverlap)}, ${t('mdd')} ${nf(v.oos?.worst_volpts)})</p></div>`;
+    }).join('');
+    const R = St.rates;
+    $('labRates').innerHTML = R ? `<div class="tw"><table><thead><tr><th></th><th class="num">rotation APR %</th><th class="num">static Aave %</th><th class="num">static carry %</th><th class="num">excess vs Aave %p</th><th class="num">switches</th></tr></thead><tbody>
+      ${['is', 'oos'].map((s) => `<tr><td>${t(s)}</td><td class="num">${sgn(R[s]?.apr_rotation)}</td><td class="num">${nf(R[s]?.apr_static_aave)}</td><td class="num">${nf(R[s]?.apr_static_carry)}</td><td class="num">${sgn(R[s]?.excess_vs_aave_pct)}</td><td class="num">${nf(R[s]?.switches, 0)}</td></tr>`).join('')}</tbody></table></div>` : `<div class="empty">${t('nodata')}</div>`;
+  }
+}
+
+async function scrReplay(el, params) {
+  const B = await api('/api/terminal/leaderboard');
+  const withTrades = B.rows.filter((r) => r.is_n || r.oos_n);
+  S.rp.id = params.id || S.rp.id || withTrades.find((r) => r.status === 'promising_unverified')?.id || withTrades[0]?.id;
+  if (params.side) S.rp.side = params.side;
+  if (S.period === 'is' || S.period === 'oos') S.rp.side = S.period;
+  el.innerHTML = `
+    <h1>${t('t_replay')}</h1><p class="lede">${t('replay_lede')}</p>
+    <div class="row">
+      <select id="rpSel" aria-label="${t('strategy')}">${withTrades.map((x) => `<option value="${esc(x.id)}" ${x.id === S.rp.id ? 'selected' : ''}>${esc(x.title)} (IS ${x.is_n} / OOS ${x.oos_n})</option>`).join('')}</select>
+      <div class="chips" id="rpSide">${['oos', 'is'].map((s) => `<button data-v="${s}" class="${S.rp.side === s ? 'on' : ''}">${t(s)}</button>`).join('')}</div>
+      <select id="rpSort" aria-label="${t('sort')}">${['time', 'net', 'worst'].map((s) => `<option value="${s}" ${S.rp.sort === s ? 'selected' : ''}>${t('sort_' + s)}</option>`).join('')}</select>
+    </div>
+    <div class="tw"><table id="rpTbl"><tbody><tr><td class="dim">${t('loading')}</td></tr></tbody></table></div>`;
+  $('rpSel').onchange = (e) => { S.rp.id = e.target.value; scrReplay(el, {}); };
+  $('rpSide').onclick = (e) => { const b = e.target.closest('button'); if (b) { S.rp.side = b.dataset.v; scrReplay(el, {}); } };
+  $('rpSort').onchange = (e) => { S.rp.sort = e.target.value; scrReplay(el, {}); };
+  const T = await api(`/api/research/trades?id=${encodeURIComponent(S.rp.id)}&side=${S.rp.side}&sort=${S.rp.sort}&limit=2000`).catch(() => null);
+  const draw = () => {
+    const rg = periodRange(S.rp.id), q = S.q.toLowerCase();
+    const rows = (T?.trades || []).filter((x) => x.t_exit >= rg.from && x.t_entry <= rg.to && (!q || `${x.sym} ${x.slot} ${x.reason} ${x.legs}`.toLowerCase().includes(q)));
+    $('rpTbl').innerHTML = rows.length ? `<thead><tr><th>${t('t_entry')}</th><th>${t('legs')}</th><th>${t('exit_reason')}</th><th class="num">${t('hours')}</th><th class="num">${t('net')} USD</th><th class="num">bp</th><th class="num">${t('fees')}+${t('slip')}</th><th class="num">${t('funding')}</th></tr></thead><tbody>
+      ${rows.slice(0, 500).map((x) => `<tr class="click" data-trade="${x.k}" tabindex="0"><td>${dt(x.t_entry)}</td><td>${esc(x.sym)} <span class="dim">${esc(x.legs)}</span></td><td>${esc(L().reasons[x.reason] || x.reason)}</td><td class="num">${nf(x.hours, 1)}</td><td class="num">${sgn(x.net)}</td><td class="num">${sgn(x.capital ? (x.net / x.capital) * 1e4 : null, 1)}</td><td class="num">${nf((x.fees || 0) + (x.slip || 0))}</td><td class="num">${sgn(x.funding)}</td></tr>`).join('')}</tbody>`
+      : `<tbody><tr><td class="dim">${t('no_trades')}</td></tr></tbody>`;
+  };
+  S.redraw = draw; draw();
+  $('rpTbl').onclick = (e) => { const tr = e.target.closest('tr[data-trade]'); if (tr) openTrade(S.rp.id, S.rp.side, Number(tr.dataset.trade)); };
+  $('rpTbl').onkeydown = (e) => { const tr = e.target.closest('tr[data-trade]'); if (tr && e.key === 'Enter') openTrade(S.rp.id, S.rp.side, Number(tr.dataset.trade)); };
+}
+
+async function openTrade(id, side, k) {
+  openDrawer(esc(`${id} · ${side.toUpperCase()} #${k}`), `<p class="dim">${t('loading')}</p>`);
+  try {
+    const [R, B, Q] = await Promise.all([api(`/api/research/replay?id=${encodeURIComponent(id)}&side=${side}&k=${k}`), api('/api/terminal/leaderboard'), api('/api/terminal/quality')]);
+    const tr = R.trade, row = B.rows.find((x) => x.id === id);
+    const bp = (usd) => tr.capital ? (usd / tr.capital) * 1e4 : null;
+    const ser = R.legs.map((L2, n) => {
+      const e = L2.bars.find((b) => b[0] >= tr.t_entry) || L2.bars[0];
+      const base = e ? e[1] : 1;
+      return { label: `${L2.side > 0 ? '+' : '-'}${L2.venue} ${L2.sym} (${L2.res})`, color: ['var(--accent)', 'var(--amber)', 'var(--cat-teal)', 'var(--cat-violet)'][n % 4], pts: L2.bars.map((b) => [b[0], ((b[4] / base) - 1) * 1e4]) };
+    });
+    const dqOf = (L2) => (Q.series || []).find((s) => s.venue === L2.venue && s.symbol === L2.sym && s.res === L2.res && s.kind !== 'depth' && s.kind !== 'funding');
+    const exp = row?.is_bps;
+    const meta = tr.meta && Object.keys(tr.meta).length ? Object.entries(tr.meta).map(([a, v]) => `<dt>${esc(a)}</dt><dd>${esc(typeof v === 'object' ? JSON.stringify(v) : v)}</dd>`).join('') : `<dt>—</dt><dd class="dim">${t('nodata')}</dd>`;
+    $('dBody').innerHTML = `
+      <section><div class="grid">
+        <div class="tile"><div class="k">${t('net')}</div><div class="v">${sgn(tr.net)} <span class="dim" style="font-size:var(--fs-sm)">USD</span></div><div class="s">${sgn(bp(tr.net), 1)} bp</div></div>
+        <div class="tile"><div class="k">${t('expected')}</div><div class="v">${sgn(exp, 1)} <span class="dim" style="font-size:var(--fs-sm)">bp</span></div><div class="s">${t('expected_s')}</div></div>
+      </div></section>
+      <section><h3>${t('price_chart')}</h3><div class="card">${lineChart(ser, { h: 240, zero: true, xfmt: (x) => dt(x), marks: [{ x: tr.t_signal, label: t('t_signal'), color: 'var(--text-dim)' }, { x: tr.t_entry, label: t('t_entry'), color: 'var(--gain)' }, { x: tr.t_exit, label: t('t_exit'), color: 'var(--loss)' }], label: t('price_chart') })}</div></section>
+      <section><dl class="kv">
+        <dt>${t('t_signal')}</dt><dd>${dt(tr.t_signal)}</dd><dt>${t('t_entry')}</dt><dd>${dt(tr.t_entry)}</dd><dt>${t('t_exit')}</dt><dd>${dt(tr.t_exit)} · ${nf(tr.hours, 2)} h</dd>
+        <dt>${t('exit_reason')}</dt><dd>${esc(L().reasons[tr.reason] || tr.reason)} <span class="dim">(${esc(tr.reason)})</span></dd>
+        <dt>${t('gross')}</dt><dd>${sgn(tr.gross)} USD</dd><dt>${t('funding')}</dt><dd>${sgn(tr.funding)} USD</dd>
+        <dt>${t('fees')}</dt><dd>${nf(tr.fees)} USD</dd><dt>${t('slip')}</dt><dd>${nf(tr.slip)} USD</dd>
+        <dt>${t('fill')}</dt><dd>${esc(tr.entry_mode || 'taker')} · slip ${esc(tr.slip_basis || 'assumed')} · ${esc(R.note)}</dd>
+      </dl></section>
+      <section><h3>${t('decision_data')}</h3><dl class="kv">${meta}</dl></section>
+      <section><h3>${t('legs')} · ${t('dq_at')}</h3><div class="tw"><table><thead><tr><th>${t('venue')}</th><th>side</th><th class="num">entry</th><th class="num">exit</th><th class="num">${t('gross')}</th><th>${t('grade')}</th><th class="num">${t('missing')}</th></tr></thead><tbody>
+        ${R.legs.map((L2) => { const q = dqOf(L2); return `<tr><td>${esc(L2.venue)} ${esc(L2.sym)} <span class="dim">${esc(L2.res)}</span></td><td>${L2.side > 0 ? 'long' : 'short'}</td><td class="num">${nf(L2.entry_px, 6)}</td><td class="num">${nf(L2.exit_px, 6)}</td><td class="num">${sgn(L2.gross)}</td><td>${esc(q?.grade || '—')}</td><td class="num">${q?.missing_frac != null ? nf(q.missing_frac * 100, 2) + '%' : '—'}</td></tr>`; }).join('')}
+      </tbody></table></div></section>`;
+  } catch (e) { $('dBody').innerHTML = `<p class="err">${t('error')}: ${esc(e.message)}</p>`; }
+}
+
+async function scrMarket(el) {
+  const [A, F, O, St] = await Promise.all([api('/api/terminal/audit'), api('/api/terminal/funding'), api('/api/terminal/overview'), api('/api/terminal/studies')]);
+  const corr = O.combination;
+  const cell = (v) => { if (v == null) return '<td class="dim">—</td>'; const a = Math.min(Math.abs(v), 1); const c = v >= 0 ? 'var(--accent-rgb)' : 'var(--loss-rgb)'; return `<td style="background:rgba(${getComputedStyle(document.documentElement).getPropertyValue(v >= 0 ? '--accent-rgb' : '--loss-rgb')},${(a * .6).toFixed(2)})">${nf(v, 2)}</td>`; };
+  const cv = (a, b) => a === b ? 1 : corr.corr[`${a}|${b}`] ?? corr.corr[`${b}|${a}`] ?? null;
+  el.innerHTML = `
+    <h1>${t('t_market')}</h1><p class="lede">${t('market_lede')}</p>
+    <h2>${t('basis_audit')}</h2>
+    ${A.empty ? `<div class="empty">${t('nodata')}</div>` : `
+    <div class="card bad note" style="margin-bottom:var(--space-3)">${esc(pick(A.verdict_text))}</div>
+    <div class="grid2"><div class="card"><h3>${t('lat_sweep')}</h3>${barChart((A.latency_sweep || []).map((x) => ({ label: `${x.latency_bars} bar`, value: x.oos_bps })), { lw: 70 })}</div>
+    <div class="card"><h3>${t('findings')}</h3><ul class="tight note">${A.findings.map((f) => `<li>${esc(pick(f))}</li>`).join('')}</ul><p class="note"><b>${t('needed')}</b>: ${esc(pick(A.needed_to_resolve))}</p></div></div>
+    <h3 style="margin-top:var(--space-4)">${t('events')}</h3>
+    <div class="tw"><table><thead><tr><th>time</th><th class="num">n</th><th>symbols</th><th class="num">${t('net')} USD</th><th class="num">speed x</th></tr></thead><tbody>${A.events.map((e) => `<tr><td>${dt(e.at)}</td><td class="num">${e.n}</td><td>${esc((e.syms || []).join(' '))}</td><td class="num">${sgn(e.net)}</td><td class="num">${nf(e.max_speed_x, 1)}</td></tr>`).join('')}</tbody></table></div>`}
+    <h2>${t('funding_audit')}</h2>
+    ${F.empty ? `<div class="empty">${t('nodata')}</div>` : `
+    <div class="grid2"><div class="tw"><table><thead><tr><th></th><th class="num">${t('before')}</th><th class="num">${t('after')}</th></tr></thead><tbody>
+      <tr><td>${t('net')} USD</td><td class="num">${sgn(F.totals.net_before)}</td><td class="num">${sgn(F.totals.net_after)}</td></tr>
+      <tr><td>${t('funding')} USD</td><td class="num">${sgn(F.totals.funding_before)}</td><td class="num">${sgn(F.totals.funding_after)}</td></tr>
+      <tr><td>x (${F.verifiable.settlements})</td><td class="num">${nf(F.verifiable.engine_usd)}</td><td class="num">${nf(F.verifiable.public_usd)} <span class="neg">x${nf(F.verifiable.ratio)}</span></td></tr>
+      <tr><td>phantom</td><td class="num">${F.phantom.settlements} · ${nf(F.phantom.engine_usd)}</td><td class="num">0 <span class="neg">x${nf(F.verifiable_all.ratio)}</span></td></tr>
+      <tr><td>median |bp|</td><td class="num">${nf(F.selection.median_abs_reading_bp)}</td><td class="num">${nf(F.selection.median_abs_settled_bp)}</td></tr>
+    </tbody></table></div>
+    <div class="card"><h3>${t('cause')}</h3><ul class="tight note">${F.cause.map((c) => `<li>${esc(pick(c))}</li>`).join('')}</ul></div></div>
+    ${(F.by_venue || []).length ? `<h3 style="margin-top:var(--space-4)">${t('by_venue')}</h3><div class="tw"><table><thead><tr>${Object.keys(F.by_venue[0]).map((k) => `<th>${esc(k)}</th>`).join('')}</tr></thead><tbody>${F.by_venue.map((v) => `<tr>${Object.values(v).map((x) => `<td>${esc(typeof x === 'number' ? nf(x, 4) : x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : ''}`}
+    <h2>${t('corr')}</h2>
+    ${corr ? `<div class="tw"><table class="heat"><thead><tr><th></th>${corr.strategies.map((s) => `<th>${esc(s)}</th>`).join('')}</tr></thead><tbody>${corr.strategies.map((a) => `<tr><th>${esc(a)}</th>${corr.strategies.map((b) => cell(cv(a, b))).join('')}</tr>`).join('')}</tbody></table></div>` : `<div class="empty">${t('nodata')}</div>`}
+    <h2>${t('vrp_series')}</h2>
+    <div class="grid2">${St.empty ? `<div class="empty">${t('nodata')}</div>` : Object.entries(St.vrp).map(([cur, v]) => `<div class="card"><h3>${esc(cur)} · IV − RV</h3>${lineChart([{ label: 'IV − RV', color: 'var(--accent)', pts: (v.series || []).map((p) => [p[0], p[1] - p[2]]) }], { zero: true })}</div>`).join('')}</div>`;
+}
+
+async function scrDq(el) {
+  const Q = await api('/api/terminal/quality');
+  if (Q.empty) { el.innerHTML = `<div class="empty">${t('nodata')}</div>`; return; }
+  const uniq = (k) => [...new Set(Q.series.map((s) => s[k]))].sort();
+  const cols = [['venue', t('venue')], ['symbol', 'symbol'], ['kind', t('kind')], ['res', 'res'], ['grade', t('grade')], ['missing', t('missing'), 1], ['rows', t('rows'), 1], ['first', t('first')], ['last', t('last')], ['source', t('source')]];
+  const val = (s, k) => k === 'missing' ? s.missing_frac ?? -1 : s[k] ?? '';
+  const draw = () => {
+    const q = S.q.toLowerCase(), D = S.dq;
+    let rows = Q.series.filter((s) => (D.venue === 'all' || s.venue === D.venue) && (D.kind === 'all' || s.kind === D.kind) && (D.grade === 'all' || s.grade === D.grade) && (!q || `${s.venue} ${s.symbol} ${s.kind} ${s.source}`.toLowerCase().includes(q)));
+    rows.sort((a, b) => { const A = val(a, D.sort), Bv = val(b, D.sort); return (typeof A === 'string' ? String(A).localeCompare(String(Bv)) : A - Bv) * D.dir; });
+    $('dqTbl').innerHTML = `<thead><tr>${cols.map(([k, h, n]) => `<th class="sort ${n ? 'num' : ''}" data-k="${k}" tabindex="0" ${D.sort === k ? `aria-sort="${D.dir > 0 ? 'ascending' : 'descending'}"` : ''}>${esc(h)}</th>`).join('')}</tr></thead><tbody>
+      ${rows.map((s) => `<tr><td>${esc(s.venue)}</td><td>${esc(s.symbol)}</td><td>${esc(s.kind)}</td><td>${esc(s.res)}</td><td class="${s.grade === 'good' ? 'pos' : s.grade === 'unknown' ? 'dim' : 'amb'}">${esc(s.grade)}</td><td class="num">${s.missing_frac == null ? '—' : nf(s.missing_frac * 100, 2) + '%'}</td><td class="num">${nf(s.rows, 0)}</td><td>${dt(s.first, false)}</td><td>${dt(s.last, false)}</td><td class="wrapcell dim">${esc(s.source)}${s.coverage_note ? ' · ' + esc(s.coverage_note) : ''}</td></tr>`).join('') || `<tr><td colspan="${cols.length}" class="dim">${t('nodata')}</td></tr>`}</tbody>`;
+  };
+  el.innerHTML = `
+    <h1>${t('t_dq')}</h1><p class="lede">${t('dq_lede')}</p>
+    <div class="grid">${Object.entries(Q.grades).map(([g, n]) => `<div class="tile click" data-grade="${esc(g)}" tabindex="0" role="button"><div class="k">${t('grade')}</div><div class="v">${n}</div><div class="s">${esc(g)}</div></div>`).join('')}
+      <div class="tile ${Q.failures?.length ? 'warn' : ''}"><div class="k">${t('failures')}</div><div class="v">${Q.failures?.length ?? 0}</div><div class="s">${esc((Q.failures || []).map((f) => `${f.label}: ${f.error}`).join(' · ') || '—')}</div></div></div>
+    <div class="row" style="margin-top:var(--space-4)">
+      ${[['venue', t('venue')], ['kind', t('kind')], ['grade', t('grade')]].map(([k, h]) => `<select data-f="${k}" aria-label="${esc(h)}"><option value="all">${esc(h)}: ${t('all')}</option>${uniq(k).map((v) => `<option ${S.dq[k] === v ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select>`).join('')}
+    </div>
+    <div class="tw"><table id="dqTbl"></table></div>`;
+  el.querySelectorAll('select[data-f]').forEach((s) => { s.onchange = () => { S.dq[s.dataset.f] = s.value; draw(); }; });
+  el.querySelectorAll('[data-grade]').forEach((g) => { g.onclick = () => { S.dq.grade = g.dataset.grade; el.querySelector('select[data-f=grade]').value = g.dataset.grade; draw(); }; });
+  const sortBy = (k) => { if (S.dq.sort === k) S.dq.dir *= -1; else { S.dq.sort = k; S.dq.dir = k === 'missing' || k === 'rows' ? -1 : 1; } draw(); };
+  $('dqTbl').onclick = (e) => { const th = e.target.closest('th.sort'); if (th) sortBy(th.dataset.k); };
+  $('dqTbl').onkeydown = (e) => { const th = e.target.closest('th.sort'); if (th && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); sortBy(th.dataset.k); } };
+  S.redraw = draw; draw();
+}
+
+const RENDER = { cmd: scrCmd, explore: scrExplore, board: scrBoard, lab: scrLab, replay: scrReplay, market: scrMarket, dq: scrDq };
+
+// ---------- shell ----------
+function applyLang() {
+  document.documentElement.lang = S.lang;
+  document.querySelectorAll('[data-t]').forEach((n) => { n.textContent = t(n.dataset.t); });
+  document.querySelectorAll('[data-tp]').forEach((n) => { n.placeholder = t(n.dataset.tp); });
+  $('period').setAttribute('aria-label', t('period'));
+  $('lang').textContent = S.lang === 'ko' ? 'EN' : '한국어';
+  $('dClose').setAttribute('aria-label', t('close'));
+  renderTray();
+}
+function parseHash() {
+  const [scr, qs] = (location.hash.slice(1) || 'cmd').split('?');
+  const name = SCREENS.includes(scr) ? scr : scr.startsWith('cmd') ? 'cmd' : 'cmd';
+  return { name, params: Object.fromEntries(new URLSearchParams(qs || '')), anchor: SCREENS.includes(scr) ? null : scr };
+}
+async function route() {
+  const { name, params, anchor } = parseHash();
+  $('tabs').innerHTML = SCREENS.map((s) => `<a href="#${s}" ${s === name ? 'aria-current="page"' : ''}>${t('t_' + s)}</a>`).join('');
+  S.redraw = null;
+  const el = $('main');
+  try {
+    if (!S.cache.periods) {
+      const O = await api('/api/terminal/overview');
+      S.cache.periods = O.periods; S.cache.status = O.status;
+      $('runPill').textContent = `${O.exp || '—'} · ${dt(Date.parse(O.at))}`;
+    }
+    await RENDER[name](el, params);
+    if (anchor) document.getElementById(anchor)?.scrollIntoView();
+  } catch (e) { el.innerHTML = `<p class="err">${t('error')}: ${esc(e.message)}</p>`; }
+}
+
+$('lang').onclick = () => { S.lang = S.lang === 'ko' ? 'en' : 'ko'; localStorage.setItem('fct.lang', S.lang); applyLang(); route(); };
+$('period').value = S.period;
+$('period').onchange = (e) => { S.period = e.target.value; localStorage.setItem('fct.period', S.period); route(); };
+let qT = null;
+$('q').oninput = (e) => { clearTimeout(qT); qT = setTimeout(() => { S.q = e.target.value.trim(); if (S.redraw) S.redraw(); }, 120); };
+$('dClose').onclick = closeDrawer; $('scrim').onclick = closeDrawer;
+$('trayClear').onclick = () => { S.cmp = []; localStorage.setItem('fct.cmp', '[]'); renderTray(); document.querySelectorAll('input[data-cmp]').forEach((x) => { x.checked = false; }); };
+$('trayGo').onclick = openCompare;
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && $('drawer').classList.contains('open')) closeDrawer();
+  if (e.key === '/' && document.activeElement.tagName !== 'INPUT') { e.preventDefault(); $('q').focus(); }
+  if (e.key === 'Enter') { const c = e.target.closest?.('[data-hypo],[data-href]'); if (c && c.tagName !== 'TR') c.click(); }
+});
+document.addEventListener('change', (e) => { if (e.target.matches('input[data-cmp]')) toggleCmp(e.target.dataset.cmp, e.target.checked); });
+document.addEventListener('click', (e) => {
+  if (e.target.closest('[data-stop]')) return;
+  const h = e.target.closest('[data-hypo]'); if (h) { openHypo(h.dataset.hypo); return; }
+  const l = e.target.closest('[data-href]'); if (l) { location.hash = l.dataset.href; }
+});
+window.addEventListener('hashchange', route);
+applyLang(); route();
+</script>
+</body>
+</html>

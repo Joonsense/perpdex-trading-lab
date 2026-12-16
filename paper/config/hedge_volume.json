@@ -1,0 +1,42 @@
+{
+  "_note": "PAPER ONLY hedge volume books (one per leverage). Reread every cycle. Volume vs cost: shorter hold = more volume, more cost. Estimates: rebalance_cost_usd (cross-venue margin transfer) and liq_penalty_frac are assumptions, not measured. x10 removed 2026-10-20: liquidated on NEAR in the 28-day backtest.",
+  "capital_usd": 100.0,
+  "points_venue": "extended",
+  "hedge_venue": "lighter",
+  "hold_hours": 4,
+  "points_order": "maker_then_taker",
+  "maker_wait_min": 10,
+  "select_hours": 72,
+  "min_same_side_pct": 85,
+  "min_oi_usd": 500000,
+  "shortlist": 15,
+  "max_drawdown_pct": 5.0,
+  "daily_loss_limit_pct": 2.0,
+  "rebalance_trigger_pct": 40,
+  "rebalance_cost_usd": 0.5,
+  "maint_margin_frac": 0.03,
+  "liq_penalty_frac": 0.01,
+  "books": [
+    {
+      "name": "x3",
+      "leg_leverage": 3,
+      "daily_cost_cap_usd": 0.3
+    },
+    {
+      "name": "x5",
+      "leg_leverage": 5,
+      "daily_cost_cap_usd": 0.5
+    }
+  ],
+  "leg_leverage": 3,
+  "daily_cost_cap_usd": 0.3,
+  "coins": [
+    "BTC",
+    "ETH",
+    "SOL",
+    "XRP",
+    "DOGE",
+    "SUI"
+  ],
+  "_compat": "leg_leverage/daily_cost_cap_usd/coins: read only by the pre-2026-10-20 13:00 v1 loop; v2 uses books[] and the universe"
+}

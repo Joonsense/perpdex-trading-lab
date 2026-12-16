@@ -1,0 +1,64 @@
+<b>PRO PREVIEW · real-time · 10 match(es)</b>
+Rule: net ≥ 15% APR, breakeven ≤ 72h
+
+<b>1. PAXG</b>
+Long Lighter (1h) · Short Hyperliquid (1h)
+Gross +42.5% APR · Net +35.4% APR
+Breakeven 28.2h · Cost 0.137% (fees 0.090% + slippage 0.046%)
+<i>both legs receive funding</i>
+
+<b>2. TSLA</b>
+Long Variational (8h) · Short Lighter (1h)
+Gross +37.7% APR · Net +34.4% APR
+Breakeven 14.6h · Cost 0.063% (fees 0.000% + slippage 0.063%)
+<i>different settlement intervals; one leg at 0% (market may be closed)</i>
+
+<b>3. SOXL</b>
+Long Variational (8h) · Short Lighter (1h)
+Gross +39.4% APR · Net +34.2% APR
+Breakeven 22.2h · Cost 0.100% (fees 0.000% + slippage 0.100%)
+<i>different settlement intervals; one leg at 0% (market may be closed)</i>
+
+<b>4. MSTR</b>
+Long Lighter (1h) · Short Bybit (8h)
+Gross +40.4% APR · Net +28.8% APR
+Breakeven 48.2h · Cost 0.223% (fees 0.110% + slippage 0.113%)
+<i>different settlement intervals</i>
+
+<b>5. AMZN</b>
+Long Variational (8h) · Short Lighter (1h)
+Gross +24.6% APR · Net +20.8% APR
+Breakeven 25.7h · Cost 0.072% (fees 0.000% + slippage 0.072%)
+<i>different settlement intervals</i>
+
+<b>6. XAG</b>
+Long Variational (4h) · Short Extended (1h)
+Gross +26.6% APR · Net +20.5% APR
+Breakeven 38.7h · Cost 0.118% (fees 0.050% + slippage 0.068%)
+<i>different settlement intervals</i>
+
+<b>7. CL</b>
+Long Bybit (8h) · Short Variational (4h)
+Gross +26.3% APR · Net +17.6% APR
+Breakeven 56.0h · Cost 0.168% (fees 0.110% + slippage 0.058%)
+<i>different settlement intervals</i>
+
+<b>8. GOOGL</b>
+Long Variational (8h) · Short Lighter (1h)
+Gross +20.1% APR · Net +16.4% APR
+Breakeven 30.9h · Cost 0.071% (fees 0.000% + slippage 0.071%)
+<i>different settlement intervals; one leg at 0% (market may be closed)</i>
+
+<b>9. SPCX</b>
+Long Variational (8h) · Short Lighter (1h)
+Gross +19.3% APR · Net +16.2% APR
+Breakeven 26.4h · Cost 0.058% (fees 0.000% + slippage 0.058%)
+<i>different settlement intervals; one leg at 0% (market may be closed)</i>
+
+<b>10. BZ</b>
+Long Bybit (8h) · Short Variational (4h)
+Gross +27.0% APR · Net +16.1% APR
+Breakeven 67.6h · Cost 0.208% (fees 0.110% + slippage 0.099%)
+<i>different settlement intervals; one leg at 0% (market may be closed)</i>
+
+<i>Data only, not financial advice. Not available in South Korea.</i>

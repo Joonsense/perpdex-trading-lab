@@ -1,0 +1,16 @@
+{
+  "_note": "Real accounts per wallet, by PUBLIC identifiers only (addresses, account index, a name for an API key). Never put a key or secret here: CEX read keys are registered by owner in the Keychain and referenced by name. mode: paper = engines only; shadow = the follower writes exact venue orders and fills them against the live public book (no order is sent); live = an outside executor (lib/exec/venues.py live route) sends them, set only by owner. capital_usd = the size the shadow wallet trades at. rebalance_min_frac: a target change smaller than this share of the slice is not traded (fees).",
+  "wallets": {
+    "A": {"mode": "shadow", "capital_usd": 1000, "venue": "lighter", "rebalance_min_frac": 0.2,
+          "accounts": {"hyperliquid": {"address": null}, "lighter": {"l1_address": null}, "evm": {"address": null}, "binance": {"api_ref": null}}},
+    "B": {"mode": "shadow", "capital_usd": 1000, "venue": "lighter", "rebalance_min_frac": 0.2,
+          "accounts": {"hyperliquid": {"address": null}, "lighter": {"l1_address": null}, "evm": {"address": null}}},
+    "C": {"mode": "shadow", "capital_usd": 1000, "venue": "lighter", "rebalance_min_frac": 0.2,
+          "accounts": {"hyperliquid": {"address": null}, "lighter": {"l1_address": null}, "evm": {"address": null}}},
+    "X": {"mode": "paper", "capital_usd": 1000, "venue": "lighter", "rebalance_min_frac": 0.2, "accounts": {}}
+  },
+  "watch": [],
+  "learn_filters": true,
+  "_modes": "paper | shadow | candidate | live_micro | live_limited | live_paused | emergency_stop. swan-paper trades only shadow (no order is ever sent from here); candidate and live_* are labels for the outside executor and are set only by owner. max_coin_net_frac / max_gross_lev: shadow pre-trade caps per wallet (default 1.0 x capital net per coin, 3.0 x capital gross).",
+  "yield": {"idle_usd_min": 5000, "note": "a wallet with idle USDC above idle_usd_min gets deposit candidates on the dashboard (swan yield map, verdict clears; the scam check and the hardware-wallet signature stay in exec_bridge)"}
+}

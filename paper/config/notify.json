@@ -1,0 +1,11 @@
+{
+ "enabled": true,
+ "channel": "telegram",
+ "secrets_file": "~/.perpdex-lab/telegram.env",
+ "_note": "owner 2026-10-21 승인: 개인 텔레그램, 플랜 이벤트(새 플랜·진입·청산·취소)만. 정상 상태 반복 알림 없음. 토큰은 secrets_file 에서 발송 시점에만 읽음.",
+ "morning": {
+  "enabled": false,
+  "at_kst": "07:30",
+  "_note": "아침 요약 하루 1통 (lib/learn/morning.py). 운영자 승인 전까지 꺼짐. 켜려면 enabled true. 나쁜 소식 알림은 따로 그대로."
+ }
+}

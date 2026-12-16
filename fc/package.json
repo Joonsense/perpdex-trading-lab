@@ -1,0 +1,13 @@
+{
+  "name": "perpdex-trading-lab-fc",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.5" },
+  "scripts": {
+    "test": "node scripts/run-tests.mjs",
+    "tui": "node scripts/fctui.mjs",
+    "arb-tui": "node scripts/fcarb/tui.mjs",
+    "terminal": "node scripts/fcresearch/terminal.mjs"
+  },
+  "dependencies": { "postgres": "^3.4.9" }
+}

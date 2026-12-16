@@ -1,0 +1,21 @@
+{
+ "fixed_fraction (current)": {
+  "sizing": "fixed_fraction"
+ },
+ "fixed_amount": {
+  "sizing": "fixed_amount"
+ },
+ "power+ratchet (IS-tuned)": {
+  "sizing": "power",
+  "k": 0.8,
+  "lock": 0.0,
+  "dd_cut": null
+ },
+ "anti_martingale (IS-tuned)": {
+  "sizing": "anti_martingale",
+  "am_up": 0.1,
+  "am_down": 0.5,
+  "am_max": 2.0,
+  "lock": 0.25
+ }
+}

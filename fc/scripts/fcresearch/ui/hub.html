@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>판단실 · Swan</title>
+<link rel="icon" href="data:,">
+<script>try{const t=localStorage.getItem('farm-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="/ui.css">
+<style>
+html,body{height:100%}
+body{display:flex;flex-direction:column}
+.top-in{max-width:none;flex-wrap:nowrap}
+.top-in>*{flex-shrink:0}
+.top-in>.sum{flex:0 1 auto;min-width:0;overflow:hidden}
+.sum>*{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:1100px){.top-in>.sum{display:none}}
+.sum{display:flex;gap:12px;flex-wrap:nowrap;font:500 12px/16px var(--sans);color:var(--dim)}
+.sum a{color:inherit;text-decoration:none}.sum a:hover{color:var(--text)}
+.sum .d{display:inline-block;width:6px;height:6px;border-radius:999px;margin-right:5px;vertical-align:1px;background:var(--up)}
+.sum .bad .d{background:var(--down)}
+a.icon-btn{text-decoration:none}
+select.more{font:500 12px/16px var(--sans);padding:5px 8px;border-radius:8px;border:1px solid var(--line-2);background:var(--bg);color:var(--dim);cursor:pointer}
+select.more.on{color:var(--text);border-color:var(--text)}
+iframe{flex:1;width:100%;border:0;background:var(--bg);display:block}
+</style>
+</head>
+<body>
+<div class="top"><div class="top-in">
+  <div class="brand"><span class="mk"><svg viewBox="0 0 24 24"><path d="M3 17l5-5 4 4 8-9"/><path d="M14 7h6v6"/></svg></span>Swan<i>판단실</i></div>
+  <span class="badge paper">PAPER</span>
+  <span class="sum" id="sum">읽는 중</span>
+  <span class="sp"></span>
+  <div class="seg" id="tabs"></div>
+  <select class="more" id="more" aria-label="더보기"></select>
+  <a class="icon-btn" id="pop" target="_blank" rel="noopener" title="이 화면만 새 창으로" aria-label="이 화면만 새 창으로"><svg viewBox="0 0 24 24"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a>
+  <button class="icon-btn" id="theme" title="라이트·다크 전환" aria-label="라이트·다크 전환"><svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+</div></div>
+<iframe id="fr" title="선택한 화면"></iframe>
+<script type="module">
+import { HUB_VIEWS, hubSrc, frameHash } from '/hub.mjs';
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+let cur = '';
+function mark(view) {
+  const all = Object.entries(HUB_VIEWS);
+  $('tabs').innerHTML = all.filter(([, v]) => !v.more).map(([k, v]) => `<button data-v="${k}" class="${k === view ? 'on' : ''}">${esc(v.ko)}</button>`).join('');
+  const inMore = HUB_VIEWS[view].more;
+  $('more').className = 'more' + (inMore ? ' on' : '');
+  $('more').innerHTML = `<option value="">더보기</option>` + all.filter(([, v]) => v.more).map(([k, v]) => `<option value="${k}" ${k === view ? 'selected' : ''}>${esc(v.ko)}</option>`).join('');
+  document.title = `${HUB_VIEWS[view].ko} · 판단실`;
+}
+function show() {
+  const { view, src } = hubSrc(location.hash);
+  mark(view);
+  $('pop').href = src;
+  if (src !== cur) { cur = src; $('fr').src = src; }
+}
+// a link or tab inside the screen moved the iframe: follow it with the menu, the hash and the new window link, no reload
+function sync() {
+  let loc; try { loc = $('fr').contentWindow.location; } catch (e) { return; }
+  if (!loc || loc.protocol === 'about:') return;
+  $('pop').href = loc.pathname + loc.search + loc.hash;
+  const h = frameHash(loc.pathname, loc.hash);
+  if (!h) return;
+  const { view, src } = hubSrc('#' + h);
+  cur = src;
+  if (location.hash.slice(1) !== h) { history.replaceState(null, '', '#' + h); mark(view); }
+}
+$('fr').addEventListener('load', () => { sync(); try { $('fr').contentWindow.addEventListener('hashchange', sync); } catch (e) {} });
+$('more').addEventListener('change', (e) => { if (e.target.value) location.hash = e.target.value; });
+$('tabs').addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (b) location.hash = b.dataset.v; });
+$('theme').onclick = () => {
+  const now = document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  const nx = now === 'dark' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = nx;
+  try { localStorage.setItem('farm-theme', nx); } catch (e) {}
+  try { $('fr').contentWindow.location.reload(); } catch (e) {} // farm draws charts with theme colors, so reload it
+};
+async function summary() {
+  try {
+    const d = await (await fetch('/api/opps/board')).json();
+    const c = d.counts.all, tries = d.tries || [], stalled = tries.filter((t) => t.stalled);
+    const down = Object.entries(d.sources || {}).filter(([, s]) => !s.ok).map(([k]) => k);
+    let ch = '';
+    try { const [a, m] = await Promise.all(['auto', 'manual'].map(async (g) => (await fetch('/api/opps/chance?g=' + g)).json())); const wa = a.windows[0], wm = m.windows[0]; ch = `<a href="#chance">24h 기회 자동 ${wa.yes}/${wa.signal_hours} · 수동 ${wm.yes}/${wm.signal_hours}시간</a>`; } catch (e) {}
+    $('sum').innerHTML = ch + `<a href="#board">검증 ${c.real} · 유망 ${c.promising} · 기록 쌓는 중 ${c.watching}</a>`
+      + `<a href="#board" class="${stalled.length ? 'bad' : ''}"><i class="d"></i>${stalled.length ? '탐색 멈춤 ' + esc(stalled.map((t) => t.src + ' ' + t.name).join(', ')) : '탐색 ' + tries.length + '곳 도는 중'}</a>`
+      + (down.length ? `<span class="bad"><i class="d"></i>${esc(down.join(', '))} 못 읽음</span>` : '');
+  } catch (e) { $('sum').innerHTML = '<span class="bad"><i class="d"></i>요약 못 읽음</span>'; }
+}
+window.addEventListener('hashchange', show);
+show(); summary(); setInterval(summary, 300000);
+</script>
+</body>
+</html>

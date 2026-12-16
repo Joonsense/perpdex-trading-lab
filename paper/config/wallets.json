@@ -1,0 +1,102 @@
+{
+  "_note": "PAPER wallets (one per risk tier). Each wallet = equal slices across its members. zoo members follow the tier rule in state/zoo/backtest.json automatically (re-run `bin/zoo.py backtest` to re-tier); engine members are named books of the running engines. leverage multiplies zoo unit returns (engine books already carry their own sizing). When a wallet goes live it maps to its own real wallet/subaccount (the owner's keys, the owner's approval).",
+  "wallets": [
+    {
+      "id": "A",
+      "label": "A 안정형",
+      "zoo_tiers": [
+        "A"
+      ],
+      "zoo_leverage": 1.0,
+      "engines": [
+        "hedge_volume:x3",
+        "micro_scalp:lighter_kai"
+      ],
+      "rules": "zoo 등급 A만, 1배. 원금 손실 -3%·하루 -1% 기준 (제안, 미적용)",
+      "max_dd_pct": 3.0
+    },
+    {
+      "id": "B",
+      "label": "B 성장형",
+      "zoo_tiers": [
+        "A",
+        "B"
+      ],
+      "zoo_leverage": 2.0,
+      "engines": [
+        "hedge_volume:x5",
+        "micro_scalp:lighter_fixed2",
+        "quant:lighter_quant"
+      ],
+      "rules": "zoo 등급 A+B, 2배",
+      "max_dd_pct": 8.0,
+      "changes": [
+        {
+          "at": "2026-10-29T14:02:10Z",
+          "removed": [
+            "quant:lighter_quant"
+          ],
+          "wallet_ret_pct": 1.123,
+          "members_ret_pct": {
+            "orb_opening_range_breakout": 1.402,
+            "funding_rate_contrarian_momentum": 1.004,
+            "oi_funding_squeeze": 0.0,
+            "liquidation_cascade_fade": 0.177,
+            "funding_carry_delta_neutral": 0.0,
+            "pairs_eth_btc_z_score": 0.517,
+            "hedge_volume:x5": -5.359,
+            "micro_scalp:lighter_fixed2": -0.228
+          },
+          "why": "owner 2026-10-29 승인: quant 엔진이 B·C 수익과 낙폭을 거의 다 결정 (상관 0.9 이상, state/lab/wallet_replay.json). 측정 교정, 되돌릴 수 있음 (이 항목을 지우면 원래 구성)"
+        }
+      ]
+    },
+    {
+      "id": "C",
+      "label": "C 공격형",
+      "zoo_tiers": [
+        "A",
+        "B"
+      ],
+      "zoo_leverage": 3.0,
+      "engines": [
+        "micro_scalp:lighter_aggr4",
+        "quant:lighter_quant_eq"
+      ],
+      "rules": "zoo 등급 A+B, 3배 + 고위험 엔진 장부 (MDD 20% 안팎 감수)",
+      "max_dd_pct": 15.0,
+      "changes": [
+        {
+          "at": "2026-10-29T14:02:10Z",
+          "removed": [
+            "quant:lighter_quant_eq"
+          ],
+          "wallet_ret_pct": 1.801,
+          "members_ret_pct": {
+            "orb_opening_range_breakout": 2.103,
+            "funding_rate_contrarian_momentum": 1.507,
+            "oi_funding_squeeze": 0.0,
+            "liquidation_cascade_fade": 0.266,
+            "funding_carry_delta_neutral": 0.0,
+            "pairs_eth_btc_z_score": 0.776,
+            "micro_scalp:lighter_aggr4": -0.549
+          },
+          "why": "owner 2026-10-29 승인: quant 엔진이 B·C 수익과 낙폭을 거의 다 결정 (상관 0.9 이상, state/lab/wallet_replay.json). 측정 교정, 되돌릴 수 있음 (이 항목을 지우면 원래 구성)"
+        }
+      ]
+    },
+    {
+      "id": "X",
+      "label": "X 실험",
+      "zoo_tiers": [
+        "C"
+      ],
+      "zoo_leverage": 1.0,
+      "engines": [],
+      "rules": "백테스트를 통과 못한 전략. 돈을 넣지 않는 관찰용",
+      "max_dd_pct": null
+    }
+  ],
+  "_governance": "Run by the zoo loop every cycle: a zoo strategy is SUSPENDED when its live Lighter drawdown passes max(2 x its backtest OOS drawdown, 3%) (its return is frozen there and it leaves the wallets); a wallet is HALTED when its live drawdown passes max_dd_pct (frozen). Both are written to state/zoo/governance.json; delete an entry there to resume it.",
+  "_changes": "changes: 그 시각부터 removed 엔진을 지갑에서 뺌. 과거 기록은 그대로, 지갑 수익은 변경 시점 값에서 이어 붙임 (lib/zoo/wallets.py rollup). engines 목록에는 이름을 남겨 옛 코드로 도는 zoo 루프가 재시작 전까지 옛 구성을 그대로 기록하게 함."
+}

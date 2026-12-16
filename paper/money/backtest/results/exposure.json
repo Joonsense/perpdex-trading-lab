@@ -1,0 +1,16 @@
+{
+ "ORB (opening range breakout)": 0.12614683747674613,
+ "VWAP trend (Holy Grail)": 0.6015823186199898,
+ "VWAP mean reversion": 0.2122336377473364,
+ "Bollinger+RSI reversion": 0.23934550989345507,
+ "Connors RSI(2)": 0.07642059868087266,
+ "Donchian/Turtle breakout": 0.6848680872653475,
+ "Time-series momentum": 0.9994926433282597,
+ "Session breakout (Asia range)": 0.34054731100963975,
+ "Intraday momentum (first\u2192last 30m)": 0.014808472856418063,
+ "Funding-rate contrarian/momentum": 0.0821917808219178,
+ "OI+funding squeeze": 0.0106544901065449,
+ "Liquidation-cascade fade": 0.004756468797564688,
+ "Funding carry (delta-neutral)": 0.11802384576357179,
+ "Hour-of-day seasonality": 0.0837138508371385
+}

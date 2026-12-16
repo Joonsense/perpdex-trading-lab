@@ -1,0 +1,30 @@
+# dependencies
+node_modules/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# secrets: never commit keys
+.env
+.env.*
+!.env.example
+*.env
+*.pem
+*.key
+
+# runtime data (all engines write under ~/.perpdex-lab by default)
+paper/state/*
+!paper/state/.gitkeep
+paper/logs/
+logs/
+var/
+*.db
+*.sqlite
+*.sqlite3
+*.jsonl
+!paper/**/fixtures/*.jsonl
+*.STOP
+KILL
+
+.DS_Store

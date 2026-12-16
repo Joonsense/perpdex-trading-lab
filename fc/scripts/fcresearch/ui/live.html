@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>실거래 · 판단실</title>
+<link rel="icon" href="data:,">
+<script>try{const t=localStorage.getItem('farm-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="/ui.css">
+<style>
+.pill{display:inline-block;font:500 12px/16px var(--sans);padding:2px 8px;border-radius:6px;border:1px solid var(--line-2);white-space:nowrap}
+.pill.on{color:var(--up);border-color:color-mix(in srgb,var(--up) 35%,transparent)}
+.pill.off{color:var(--down);border-color:color-mix(in srgb,var(--down) 35%,transparent)}
+.pill.dim{color:var(--dim)}
+.stat .v.sm{font-size:20px;line-height:28px}
+.grid>.card{min-width:0}
+.todo{display:grid;grid-template-columns:1fr 1fr;gap:0}.todo>div{padding:12px 16px}.todo h3{margin:0 0 8px;font-size:13px}.todo ol,.todo ul{margin:0;padding-left:20px;font-size:13px;line-height:20px}.todo li{margin-bottom:6px}.todo .mute{font-size:12px}@media(max-width:720px){.todo{grid-template-columns:1fr}}
+ul.blk{margin:0;padding:12px 16px 12px 32px;color:var(--dim);font-size:13px;line-height:20px}
+details.basis{font-size:12px;line-height:18px;color:var(--dim);max-width:520px;white-space:normal}
+details.basis summary{cursor:pointer;color:var(--text)}
+details.basis b{color:var(--text);font-weight:500}
+.empty{padding:16px;color:var(--dim);font-size:13px}
+.err{padding:16px;color:var(--down)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 16px;font-size:13px;color:var(--dim)}
+.bar select,.bar input,.bar button{font:13px/18px var(--sans);padding:4px 8px;border-radius:6px;border:1px solid var(--line-2);background:var(--bg);color:var(--text)}
+.bar button{cursor:pointer}.bar button:disabled{opacity:.4;cursor:default}
+.ana{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;padding:0 16px 16px}
+.ana>div{min-width:0;overflow-x:auto}
+.ana h3{font:500 12px/16px var(--sans);color:var(--dim);margin:8px 0 4px}
+td.w{white-space:normal;min-width:220px;color:var(--dim);font-size:12px;line-height:18px}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="ph"><h1>실거래</h1><span class="meta" id="meta">읽는 중</span></div>
+  <div class="stats" id="kpis"></div>
+  <div class="grid">
+    <section class="card s12" id="todoc"><h2>운영자 직접 할 일 · 자동으로 도는 것 <small id="tmeta">키·입금·자금 이동은 운영자 만, 나머지는 잡이 계속 돌림</small></h2><div class="todo" id="todo"></div></section>
+    <section class="card s12"><h2>지금 실거래를 막는 것 <small>모두 풀려야 전략 주문이 나갑니다</small></h2><ul class="blk" id="blk"></ul></section>
+    <section class="card s12"><h2>열린 실거래 포지션 <small>진입마다 근거(전략·신호·호가·주문·판정·거래소 검사)를 펼쳐 봅니다</small></h2><div class="body"><div class="tw" id="open"></div></div></section>
+    <section class="card s12"><h2>닫힌 실거래 <small id="cmeta"></small></h2><div class="body"><div class="tw" id="closed"></div></div></section>
+    <section class="card s12" id="cumc"><h2>누적 실수익 <small id="cumeta">실현(실수수료 차감) + 펀딩 + 미실현</small></h2>
+      <div class="body"><label class="mute"><input type="checkbox" id="cumacct"> 계정 전체 (검사·수동 포함)</label><div id="cum"></div></div></section>
+    <section class="card s12" id="hist"><h2>실거래 거래내역 <small id="hmeta">거래소 체결 기준 · 매시간 journal.db 에 누적</small></h2>
+      <div class="bar">
+        <select id="fv"><option value="">거래소 전체</option></select>
+        <select id="fs"><option value="">출처 전체</option><option value="strategy">전략</option><option value="test">검사</option><option value="manual">수동·외부</option><option value="convert">스테이블 교환</option></select>
+        <select id="fst"><option value="">상태 전체</option><option value="closed">청산</option><option value="open">보유 중</option></select>
+        <input id="fsym" placeholder="종목" size="8">
+        <select id="fper"><option>10</option><option selected>20</option><option>50</option><option>100</option></select>
+        <label><input type="checkbox" id="fall"> 11-20 이전 포함</label>
+        <span style="flex:1"></span>
+        <button id="prev">이전</button><span id="pg">–</span><button id="next">다음</button>
+      </div>
+      <div class="body"><div class="tw" id="trips"></div></div>
+      <div class="ana" id="ana"></div>
+    </section>
+    <section class="card s12"><h2>실거래 단계 기록 <small>live 단계만, 진입·청산·한쪽 정리·오류·거절</small></h2><div class="body"><div class="tw" id="steps"></div></div></section>
+    <section class="card s12"><h2>거래소별 자산 <small>기능 검사·검사 주문은 검사·기록 화면</small></h2><div class="body"><div class="tw" id="venues"></div></div></section>
+          </div>
+</div>
+<script type="module">
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const num = (x, d = 0) => (x == null || !Number.isFinite(Number(x)) ? '–' : Number(x).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }));
+const sgn = (x, d = 2, u = '') => (x == null ? '–' : `<span class="${x > 0 ? 'ok' : x < 0 ? 'bad' : ''}">${x > 0 ? '+' : ''}${num(x, d)}${u}</span>`);
+const tm = (s) => (s ? new Date(s).toLocaleString('ko-KR', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }) : '–');
+const table = (head, rows) => (rows.length ? `<table><thead><tr>${head.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table>` : '');
+const VAR = { base: '기준 (닫힐 때까지, 최대 24h)', tp2_4h: '+2bp 익절 · 최대 4h', tp5_24h: '+5bp 익절 · 최대 24h', close_1h: '닫힘 또는 1h', tp2_1h: '+2bp 익절 · 최대 1h' };
+
+function basis(b) {
+  if (!b) return '<span class="mute">근거 기록 없음 (근거 기록 이전 진입)</span>';
+  const g = b.gate;
+  const gate = g ? `${g.on ? '통과' : '미통과'} · 건수 ${g.n} · ${g.days}일 · 실현 ${num(g.realized_bps, 1)}bp / 예측 ${num(g.predicted_bps, 1)}bp<br>${(g.checks || []).map((c) => `${c.ok ? '통과' : '실패'} ${esc(c.k)}=${esc(c.v ?? '–')}`).join(' · ')}` : '판정 없음 (live 가 아닌 진입)';
+  return `<details class="basis"><summary>${esc(b.strategy)} · 순엣지 ${num(b.signal?.net_bps, 1)}bp</summary>
+    <b>전략</b> ${esc(b.strategy)} (${esc(b.rule)}, ${esc(b.mode)})<br>
+    <b>신호</b> 가격차 ${num(b.signal?.gap_bps, 1)}bp · 비용 뒤 ${num(b.signal?.net_bps, 1)}bp (기준 ${b.signal?.min_net_bps}bp 이상)${b.signal?.flags?.length ? ' · 표시 ' + esc(b.signal.flags.join(',')) : ''}<br>
+    <b>호가</b> ${(b.quotes || []).map((q) => `${q.side === 'long' ? '롱' : '숏'} ${esc(q.venue)} ${esc(q.sym)} ${esc(q.px)}`).join(' · ')}<br>
+    <b>주문</b> ${(b.orders || []).map((o) => `${esc(o.venue)} ${o.side === 'buy' ? '매수' : '매도'} ${esc(o.size)} 지정가 ${num(o.limit_px, 4)}`).join(' · ')}${b.size ? ` · 한쪽 $${b.size.leg_usd}${b.size.lev > 1 ? ` · ${b.size.lev}배` : ''}${b.size.equity_min != null ? ` (잔고 $${num(b.size.equity_min, 0)} x ${b.size.frac})` : ''}` : ''}<br>
+    <b>판정 (PASS_RULE)</b> ${gate}<br>
+    <b>거래소 검사</b> ${Object.entries(b.venues || {}).map(([v, x]) => `${esc(v)} ${x.functional_ok ? '통과' : '미통과'} ${x.pass ?? '–'}/${x.total ?? '–'} (${tm(x.checked_at)})`).join(' · ')}<br>
+    <b>청산 규칙</b> 가격차가 닫혀 실제로 청산 가능할 때, 최대 ${b.exits?.max_hold_h ?? '–'}시간</details>`;
+}
+const legs = (p) => `롱 ${esc(p.long?.venue)} ${esc(p.long?.sym)} ${num(p.long?.px, 4)}<br>숏 ${esc(p.short?.venue)} ${esc(p.short?.sym)} ${num(p.short?.px, 4)}`;
+
+async function load() {
+  let d;
+  try { d = await (await fetch('/api/opps/live')).json(); } catch (e) { $('meta').innerHTML = `<span class="err">못 읽음: ${esc(e.message)}</span>`; return; }
+  const x = d.exec, s = d.strategy, t = s.totals;
+  $('meta').textContent = `${tm(d.at)} 기준 · 1분마다 다시 읽음`;
+  const mode = x.mode === 'live' ? '<span class="pill on">LIVE</span>' : x.mode === 'dry' ? '<span class="pill dim">DRY (안 보냄)</span>' : '<span class="pill off">꺼짐</span>';
+  $('kpis').innerHTML = [
+    ['실거래 모드', `<div class="v sm">${mode}</div>`, x.stopped ? 'STOP 파일 있음' : x.approved ? `승인 ${tm(x.approved_at)}` : '승인 없음'],
+    ['전략 실거래 (체결 장부)', `<div class="v" id="kN">–</div>`, `쌍 장부 열림 ${s.open.length} · 닫힘 ${t.closed} · 단타 포함 청산 건수`],
+    ['실현 순손익 (실수수료 차감)', `<div class="v" id="kReal">–</div>`, `<span id="kRealS">체결 읽는 중</span>`],
+    ['보유 중앙값', `<div class="v sm">${t.median_held_h == null ? '–' : num(t.median_held_h, 2) + 'h'}</div>`, '빠르게 나오고 다음 기회로'],
+    ['거래소 자산 합계', `<div class="v">$${num(d.equity_usd, 2)}</div>`, [Object.entries(d.venues).filter(([, v]) => v.equity > 0.5).map(([k, v]) => `${k} $${num(v.equity, 0)}`).join(' · '), d.volume ? `거래량 오늘 $${num(d.volume.today_usd, 0)} · 7일 $${num(d.volume.d7_usd, 0)}` : '', (d.equity_unknown || []).length ? `미확인 ${d.equity_unknown.join(', ')} (합계에서 빠짐)` : ''].filter(Boolean).join(' · ') || '–'],
+  ].map(([l, v, sub]) => `<div class="stat"><div class="l">${l}</div>${v}<div class="s">${sub}</div></div>`).join('');
+  realKpi();
+  $('blk').innerHTML = x.blockers.map((b) => `<li>${esc(b)}</li>`).join('') + `<li>${esc(x.exit_check)}</li>`;
+  $('open').innerHTML = table(['진입', '종목', '다리', '보유', '실현', '근거'], s.open.map((p) => `<tr><td>${tm(p.opened_at)}</td><td>${esc(p.key)}</td><td class="w">${legs(p)}</td><td>${num(p.held_h, 2)}h</td><td>${sgn(p.realized_usd, 2)}</td><td>${basis(p.basis)}</td></tr>`)) || '<div class="empty">열린 실거래 포지션 없음</div>';
+  $('cmeta').textContent = t.closed ? `${t.closed}건 · 승 ${t.wins} · 실현 $${num(t.realized_usd, 2)}` : '';
+  $('closed').innerHTML = table(['진입', '청산', '종목', '이유', '보유', '실현', '근거'], s.closed.map((p) => `<tr><td>${tm(p.opened_at)}</td><td>${tm(p.closed_at)}</td><td>${esc(p.key)}</td><td>${esc(p.reason)}</td><td>${num(p.held_h, 2)}h</td><td>${sgn(p.realized_usd, 2)}</td><td>${basis(p.basis)}</td></tr>`)) || '<div class="empty">아직 전략 실거래 없음. 검증 통과 전략이 생기고 운영자 승인으로 live 가 켜지면 여기에 진입마다 근거와 함께 쌓입니다.</div>';
+  $('steps').innerHTML = table(['시각', '진입', '청산', '한쪽 정리', '오류·거절'], s.steps.map((e) => `<tr><td>${tm(e.at)}</td><td>${e.entered}</td><td>${e.closed}</td><td>${e.unwound}</td><td class="w">${esc([...e.errors, ...e.rejected].join(' | ') || '–')}</td></tr>`))
+    + (s.modes.length ? `<div class="empty">모드 변경: ${s.modes.map((m) => `${tm(m.at)} ${esc(m.kind === 'stop' ? 'STOP' : `${m.from} → ${m.to}`)}${m.note ? ' (' + esc(m.note) + ')' : ''}`).join(' · ')}</div>` : '') || '<div class="empty">live 단계 기록 없음</div>';
+  const SRC = { mainnet_check: '검사', watch: '감시', scan: '스캔' };
+  $('venues').innerHTML = table(['거래소', '자산', '오늘 거래량', '7일 거래량', '누적 거래량', '자산 시각', '출처', '포지션'], Object.entries(d.venues).map(([k, v]) => `<tr><td>${esc(k)}</td><td>${v.equity == null ? '–' : '$' + num(v.equity, 2)}</td><td>${v.vol?.today_usd > 0 ? '$' + num(v.vol.today_usd, 0) + ' <span class="mute">' + v.vol.n_today + '건</span>' : '–'}</td><td>${v.vol?.d7_usd > 0 ? '$' + num(v.vol.d7_usd, 0) : '–'}</td><td>${v.vol?.all_usd > 0 ? '$' + num(v.vol.all_usd, 0) : '–'}</td><td>${tm(v.equity_at)}</td><td class="mute">${esc(SRC[v.equity_src] ?? v.equity_src ?? '–')}</td><td>${v.positions && Object.keys(v.positions).length ? esc(JSON.stringify(v.positions)) : '없음'}</td></tr>`));
+}
+const SRCK = { strategy: '전략', test: '검사', manual: '수동·외부', convert: '교환' };
+const pxf = (x) => (x == null ? '–' : Number(x).toPrecision(Math.abs(x) >= 1 ? Math.min(10, Math.max(5, String(Math.floor(Math.abs(x))).length + 2)) : 5).replace(/\.?0+$/, ''));
+const held = (m) => (m == null ? '–' : m < 60 ? `${num(m, m < 1 ? 2 : 0)}분` : m < 2880 ? `${num(m / 60, 1)}시간` : `${num(m / 1440, 1)}일`);
+const H = { page: 1, real: null };
+// owner 2026-11-22 "수수료도 감안하고 적용한 실제": 거래소 체결 기준, 가격 움직임 − 실제 낸 수수료. 펀딩은 누적 카드(cum-1).
+const H_CUM = { d: null };
+function cumSvg(curve) {
+  if (!curve || curve.length < 2) return '<div class="empty">청산 2건 이상부터 곡선</div>';
+  const W = 640, Hh = 120, ys = curve.map((p) => p.cum), lo = Math.min(0, ...ys), hi = Math.max(0, ...ys), span = hi - lo || 1;
+  const x = (i) => (i / (curve.length - 1)) * W, y = (v) => Hh - ((v - lo) / span) * Hh;
+  const pts = curve.map((p, i) => `${x(i).toFixed(1)},${y(p.cum).toFixed(1)}`).join(' ');
+  const last = ys.at(-1), col = last >= 0 ? 'var(--gain, #3fb950)' : 'var(--loss, #f85149)';
+  return `<svg viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="none" style="width:100%;height:120px;display:block" role="img" aria-label="누적 순손익 곡선">
+    <line x1="0" x2="${W}" y1="${y(0).toFixed(1)}" y2="${y(0).toFixed(1)}" stroke="currentColor" stroke-opacity=".25" stroke-dasharray="4 4"/>
+    <polyline points="${pts}" fill="none" stroke="${col}" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`;
+}
+function renderCum() {
+  const all = H_CUM.d; if (!all) return;
+  const c = $('cumacct').checked ? all.account : all.strategy;
+  if (!c) { $('cum').innerHTML = '<div class="empty">누적 계산 없음</div>'; return; }
+  const miss = c.funding_missing?.length ? ` · 펀딩 못 읽는 곳: ${c.funding_missing.join(', ')}` : '';
+  $('cumeta').textContent = `${c.scope === 'account' ? '계정 전체' : '전략만'} · 2026-11-20 부터 · 시세 ${c.mark_at ? tm(c.mark_at) : '없음'}${miss}`;
+  const kv = (k, v, sub = '') => `<div><div class="mute">${k}</div><div style="font-size:1.25em">${v}</div>${sub ? `<div class="mute">${sub}</div>` : ''}</div>`;
+  const head = `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin:8px 0">
+    ${kv('합계 (미실현 포함)', sgn(c.total_usd, 2, ''), 'USD')}
+    ${kv('실현 순손익', sgn(c.realized_usd, 2, ''), `${c.n}건 승 ${c.wins} · 수수료 $${num(c.fees_usd, 2)}`)}
+    ${kv('펀딩', sgn(c.funding_usd, 3, ''), c.funding_venues.join(', ') + ' 만')}
+    ${kv('미실현', sgn(c.unrealized_usd, 2, ''), `${c.open.length}건 보유${c.unrealized_missing ? ` · 시세 없음 ${c.unrealized_missing}` : ''}`)}
+    ${kv('고점 · 최대 낙폭', `$${num(c.peak_usd, 2)} · −$${num(c.max_dd_usd, 2)}`, `지금 고점 대비 −$${num(c.dd_usd, 2)}`)}
+    ${kv('24시간 · 7일', `${sgn(c.last_24h.usd, 2, '')} · ${sgn(c.last_7d.usd, 2, '')}`, `${c.last_24h.n}건 · ${c.last_7d.n}건`)}</div>`;
+  const pct = (w) => (w == null ? '–' : num(w, 0) + '%');
+  const days = table(['날짜 (KST)', '건수', '승률', '실현', '펀딩', '수수료', '하루 순', '누적'], c.days.map((x) => `<tr><td>${esc(x.day)}</td><td>${x.n}</td><td>${pct(x.win_pct)}</td><td>${sgn(x.realized_usd, 2)}</td><td>${sgn(x.funding_usd, 3)}</td><td>${num(x.fees_usd, 2)}</td><td>${sgn(x.net_usd, 2)}</td><td>${sgn(x.cum_usd, 2)}</td></tr>`));
+  const ven = table(['거래소', '건수', '승률', '실현', '펀딩', '수수료', '순'], Object.entries(c.venues).map(([k, x]) => `<tr><td>${esc(k)}</td><td>${x.n}</td><td>${pct(x.win_pct)}</td><td>${sgn(x.realized_usd, 2)}</td><td>${sgn(x.funding_usd, 3)}</td><td>${num(x.fees_usd, 2)}</td><td>${sgn(x.net_usd, 2)}</td></tr>`));
+  const opn = c.open.length ? table(['진입', '거래소', '종목', '방향', '진입가', '시세', '미실현'], c.open.map((o) => `<tr><td>${tm(o.opened_at)}</td><td>${esc(o.venue)}</td><td>${esc(o.sym)}</td><td>${o.side === 'long' ? '롱' : '숏'}</td><td>${pxf(o.entry_px)}</td><td>${o.mark == null ? '<span class="mute">시세 없음</span>' : pxf(o.mark)}</td><td>${o.usd == null ? '–' : sgn(o.usd, 2)}</td></tr>`)) : '';
+  $('cum').innerHTML = head + cumSvg(c.curve) + `<div class="tw">${days}</div><div class="tw">${ven}</div>${opn ? `<h3>보유 중 (미실현)</h3><div class="tw">${opn}</div>` : ''}`;
+}
+function realKpi() {
+  const r = H.real, v = $('kReal'), sub = $('kRealS');
+  if (!v || !r) return;
+  v.innerHTML = sgn(r.net_usd, 2, '');
+  if ($('kN')) $('kN').textContent = num(r.n);
+  const fee = Object.entries(r.venues || {}).map(([k, x]) => `${esc(k)} ${x.fee_bps ?? '–'}bp${x.model_bps != null && x.fee_bps != null && Math.abs(x.fee_bps - x.model_bps) > 0.5 ? ` (모델 ${x.model_bps})` : ''}`).join(' · ');
+  sub.innerHTML = `USD · ${r.n}건 승률 ${r.win_pct == null ? '–' : num(r.win_pct, 0) + '%'} · 가격 ${sgn(r.gross_usd, 2, '')} − 수수료 $${num(r.fees_usd, 2)} + 펀딩 ${sgn(r.funding_usd ?? 0, 3, '')} · 평균 ${r.mean_bps ?? '–'}bp · 미실현은 누적 카드${fee ? `<br>실수수료 한쪽 ${fee}` : ''}`;
+}
+const anaT = (title, rows, lab = (k) => esc(k)) => `<div><h3>${title}</h3>${table(['', '건수', '승률', '순손익', '평균', '수수료'], rows.map((r) => `<tr><td>${lab(r.k)}</td><td>${r.n}</td><td>${r.win_pct == null ? '–' : num(r.win_pct, 0) + '%'}</td><td>${sgn(r.net_usd, 2)}</td><td>${sgn(r.mean_bps, 1, 'bp')}</td><td>${num(r.fees_usd, 2)}</td></tr>`)) || '<div class="empty">없음</div>'}</div>`;
+const ST = { on: '<span class="ok">돎</span>', blocked: '<span class="bad">막힘</span>', missing: '<span class="bad">기록 없음</span>' };
+async function loadTodo() {
+  let t;
+  try { t = await (await fetch('/api/opps/todo')).json(); } catch (e) { $('todo').innerHTML = `<div class="empty">못 읽음: ${esc(e.message)}</div>`; return; }
+  const owner = t.owner.length ? `<ol>${t.owner.map((k) => `<li><b>${esc(k.area)}</b> ${esc(k.what)}<br><span class="mute">${esc(k.why)} · 풀리면: ${esc(k.unlocks)}</span></li>`).join('')}</ol>` : '<div class="empty">운영자 가 할 일 없음</div>';
+  const auto = `<ul>${t.auto.map((a) => `<li>${ST[a.state] ?? esc(a.state)} <b>${esc(a.area)}</b> ${esc(a.what)}${a.detail ? `<br><span class="mute">${esc(a.detail)}${a.at ? ` · ${tm(a.at)}` : ''}</span>` : ''}</li>`).join('')}</ul>`;
+  $('todo').innerHTML = `<div><h3>운영자 직접 할 일 ${t.owner.length}</h3>${owner}</div><div><h3>자동으로 도는 것</h3>${auto}</div>`;
+}
+// 담보금 = 엔진이 넣은 증거금 (포지션 금액 / 고른 배율). 엔진 기록이 없는 거래는 거래소 잠금액(설정 배율 기준)을 흐리게.
+const lockTip = (t) => (t.venue_lock_usd != null ? `거래소 잠금 $${num(t.venue_lock_usd, 2)} (거래소 설정 ${num(t.lev_set, 0)}배)` : '');
+const marginCell = (t) => (t.margin_usd != null ? '$' + num(t.margin_usd, 2) : t.venue_lock_usd != null ? `<span class="mute">$${num(t.venue_lock_usd, 2)}</span>` : '–');
+async function loadTrips() {
+  const q = new URLSearchParams({ page: H.page, per: $('fper').value });
+  if ($('fall').checked) q.set('all', '1');
+  for (const [k, id] of [['venue', 'fv'], ['source', 'fs'], ['status', 'fst'], ['sym', 'fsym']]) if ($(id).value.trim()) q.set(k, $(id).value.trim());
+  let d;
+  try { d = await (await fetch('/api/opps/trades?' + q)).json(); } catch (e) { $('trips').innerHTML = `<div class="err">못 읽음: ${esc(e.message)}</div>`; return; }
+  if (d.error) $('trips').innerHTML = `<div class="err">${esc(d.error)}</div>`;
+  const fv = $('fv'), cur = fv.value;
+  fv.innerHTML = '<option value="">거래소 전체</option>' + (d.facets?.venues || []).map((v) => `<option${v === cur ? ' selected' : ''}>${esc(v)}</option>`).join('');
+  if (d.headline) { H.real = d.headline; realKpi(); }
+  if (d.cum) { H_CUM.d = d.cum; renderCum(); }
+  H.page = d.page; $('pg').textContent = `${d.page} / ${d.pages} 페이지 · ${d.total}건`;
+  $('prev').disabled = d.page <= 1; $('next').disabled = d.page >= d.pages;
+  const a = d.analysis?.total;
+  $('hmeta').textContent = `${d.all ? '전체 기간' : `실거래 시작 2026-11-20 부터${d.hidden_before ? ` (이전 ${d.hidden_before}건 숨김)` : ''}`} · 체결 ${d.fills}건 누적 · 마지막 체결 ${tm(d.last_fill_at)}${a ? ` · 이 조건 순손익 $${num(a.net_usd, 2)} 승률 ${a.win_pct == null ? '–' : num(a.win_pct, 0) + '%'}` : ''}`;
+  if (!d.error) $('trips').innerHTML = table(['진입', '청산', '거래소', '종목', '방향', '수량', '진입가', '청산가', '담보금', '포지션 금액', '배율', '청산 이유', '보유', '수수료', '순손익', 'bp', '출처'], d.rows.map((t) => `<tr>
+    <td>${tm(t.opened_at)}</td><td>${t.status === 'open' ? '<span class="pill dim">보유 중</span>' : tm(t.closed_at)}</td><td>${esc(t.venue)}</td><td>${esc(t.pair ?? t.sym)}</td>
+    <td>${t.side === 'long' ? '롱' : '숏'}</td><td>${esc(pxf(t.size))}</td><td>${pxf(t.entry_px)}</td><td>${pxf(t.exit_px)}</td><td title="${lockTip(t)}">${marginCell(t)}</td><td>$${num(t.notional_usd, 2)}</td><td${t.lev_est ? ' title="기록 전 거래, 포지션 금액 / $20 으로 계산"' : ''}>${t.lev_used != null ? num(t.lev_used, 0) + '배' + (t.lev_est ? '*' : '') : '–'}</td>
+    <td class="w">${esc(t.reason_ko)}${t.exec_id ? ` <span class="mute">(${esc(t.exec_id)})</span>` : ''}</td><td>${held(t.held_min)}</td><td>${num(t.fees_usd, 4)}</td>
+    <td>${sgn(t.net_usd, 4)}</td><td>${sgn(t.net_bps, 1)}</td><td><span class="pill ${t.source === 'strategy' ? 'on' : 'dim'}">${esc(SRCK[t.source] ?? t.source)}</span></td></tr>`))
+    || '<div class="empty">조건에 맞는 거래 없음</div>';
+  const an = d.analysis || {};
+  $('ana').innerHTML = [anaT('출처별', an.by_source || [], (k) => esc(SRCK[k] ?? k)), anaT('거래소별', an.by_venue || []), anaT('청산 이유별', an.by_reason || []),
+    anaT('종목별', (an.by_sym || []).slice(0, 10)), anaT('날짜별 (KST, 최근 30일)', (an.by_day || []).slice(0, 10))].join('');
+}
+for (const id of ['fv', 'fs', 'fst', 'fper', 'fall']) $(id).addEventListener('change', () => { H.page = 1; loadTrips(); });
+$('cumacct').addEventListener('change', renderCum);
+$('fsym').addEventListener('change', () => { H.page = 1; loadTrips(); });
+$('prev').addEventListener('click', () => { H.page--; loadTrips(); });
+$('next').addEventListener('click', () => { H.page++; loadTrips(); });
+load(); loadTodo(); loadTrips(); setInterval(() => { load(); loadTodo(); loadTrips(); }, 60000);
+</script>
+</body>
+</html>

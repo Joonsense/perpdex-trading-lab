@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- TEMPLATE ONLY. Not loaded. To enable later (after owner creates the bot token + channel):
+     sed "s#__HOME__#$HOME#g" com.swan.fundingbot.plist.template > ~/Library/LaunchAgents/com.swan.fundingbot.plist
+     launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.swan.fundingbot.plist
+     Runs at minute 5 of every hour. DRY_RUN stays 1 unless .env sets DRY_RUN=0. -->
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>com.swan.fundingbot</string>
+  <key>ProgramArguments</key>
+  <array><string>/bin/bash</string><string>__REPO__/paper/products/funding-bot/run_bot.sh</string></array>
+  <key>StartCalendarInterval</key><dict><key>Minute</key><integer>5</integer></dict>
+  <key>EnvironmentVariables</key><dict><key>DRY_RUN</key><string>1</string></dict>
+  <key>StandardOutPath</key><string>__REPO__/paper/products/funding-bot/logs/launchd.out.log</string>
+  <key>StandardErrorPath</key><string>__REPO__/paper/products/funding-bot/logs/launchd.err.log</string>
+  <key>RunAtLoad</key><false/>
+</dict>
+</plist>

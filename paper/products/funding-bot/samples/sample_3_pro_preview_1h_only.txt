@@ -1,0 +1,10 @@
+<b>PRO PREVIEW · real-time · 1 match(es)</b>
+Rule: net ≥ 5% APR, breakeven ≤ 72h, 1h-settlement legs only
+
+<b>1. PAXG</b>
+Long Lighter (1h) · Short Hyperliquid (1h)
+Gross +42.5% APR · Net +36.0% APR
+Breakeven 25.5h · Cost 0.124% (fees 0.090% + slippage 0.034%)
+<i>both legs receive funding</i>
+
+<i>Data only, not financial advice. Not available in South Korea.</i>

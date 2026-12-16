@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quant Research · PerpDEX Lab (local)</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/swan.css">
+<style>
+  body { margin: 0; }
+  .top { position: sticky; top: 0; z-index: 20; background: rgba(var(--bg-rgb), .95); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); }
+  .top .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); padding-top: var(--space-3); padding-bottom: var(--space-3); }
+  .brand { font-weight: 600; font-size: var(--fs-md); white-space: nowrap; }
+  .pill { font-size: var(--fs-xs); border-radius: var(--radius-ctl); padding: 2px 8px; white-space: nowrap; border: 1px solid var(--border-strong); color: var(--text-mid); }
+  .pill.amber { color: var(--amber); border-color: rgba(var(--amber-rgb), .5); }
+  .ctl { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; margin-left: auto; }
+  select, button { font: inherit; font-size: var(--fs-sm); color: var(--text); background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius-ctl); min-height: 36px; padding: 0 10px; max-width: 100%; }
+  button { cursor: pointer; } button:hover { background: var(--surface-2); }
+  a { color: var(--accent); }
+  nav.tabs { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: thin; }
+  nav.tabs button { border: 0; background: transparent; color: var(--text-mid); border-bottom: 2px solid transparent; border-radius: 0; min-height: 40px; white-space: nowrap; }
+  nav.tabs button[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); }
+  main.wrap { padding-top: var(--space-6); padding-bottom: 64px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: var(--space-3); }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: var(--space-3); }
+  .grid > *, .grid2 > *, .split > * { min-width: 0; }
+  .tile, .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); padding: var(--card-pad); min-width: 0; }
+  .tile .k { font-size: var(--fs-xs); color: var(--text-dim); }
+  .tile .v { font-size: var(--fs-xl); font-weight: 600; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .tile .s { font-size: var(--fs-xs); color: var(--text-mid); margin-top: 4px; }
+  h2 { margin: var(--sec-gap) 0 var(--space-3); font-size: var(--fs-lg); }
+  h2:first-child { margin-top: 0; }
+  h3 { margin: 0 0 var(--space-2); font-size: var(--fs-md); }
+  .note { font-size: var(--fs-sm); color: var(--text-mid); line-height: var(--lh-prose); }
+  .verdict { border-left: 3px solid var(--amber); }
+  .tw { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-card); }
+  table { border-collapse: collapse; width: 100%; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
+  th, td { padding: 7px 10px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
+  th { position: sticky; top: 0; background: var(--surface-2); color: var(--text-mid); font-weight: 500; }
+  td.num, th.num { text-align: right; }
+  tr.click { cursor: pointer; } tr.click:hover td { background: var(--surface-2); }
+  tr.sel td { background: rgba(var(--accent-rgb), .12); }
+  .pos { color: var(--gain); } .neg { color: var(--loss); } .dim { color: var(--text-dim); }
+  .b { display: inline-block; font-size: var(--fs-xs); padding: 1px 7px; border-radius: 99px; border: 1px solid var(--border-strong); }
+  .b.candidate { color: var(--gain); border-color: var(--gain); } .b.watch { color: var(--amber); border-color: var(--amber); }
+  .b.reject { color: var(--loss); border-color: var(--loss); } .b.unverifiable, .b.X { color: var(--text-dim); border-style: dashed; }
+  .wrapcell { white-space: normal; min-width: 220px; max-width: 420px; }
+  .row { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; margin-bottom: var(--space-3); }
+  svg text { fill: var(--chart-tick); font-size: 11px; }
+  .split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: var(--space-3); }
+  @media (max-width: 900px) { .split { grid-template-columns: minmax(0, 1fr); } }
+  ul.tight { margin: 4px 0; padding-left: 18px; } ul.tight li { margin: 2px 0; }
+  .muted-box { border: 1px dashed var(--border-strong); border-radius: var(--radius-card); padding: var(--card-pad); }
+  .err { color: var(--loss); }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <span class="brand">Quant Research</span>
+    <span class="pill amber">과거 실데이터 백테스트 · 주문 없음</span>
+    <span class="pill" id="expPill">…</span>
+    <div class="ctl">
+      <select id="expSel" aria-label="실험 선택"></select>
+      <a href="/" class="pill">페이퍼 엔진</a>
+    </div>
+  </div>
+  <div class="wrap"><nav class="tabs" role="tablist" id="tabs"></nav></div>
+</header>
+<main class="wrap" id="main"><p class="note">불러오는 중…</p></main>
+<script>
+const VIEWS = [
+  ['rank', '순이익 순위'], ['coverage', '데이터 범위'], ['discovery', '전략 발굴'], ['batch', '배치 결과'],
+  ['compare', '전략 비교'], ['replay', '거래 재현'], ['regime', '시장 국면'], ['assume', '시뮬레이션 가정'],
+  ['quality', '데이터 품질'], ['history', '연구 기록'],
+];
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const f = (x, d = 2) => (x == null || !Number.isFinite(+x) ? '<span class="dim">-</span>' : (+x).toFixed(d));
+const sg = (x, d = 2) => (x == null || !Number.isFinite(+x) ? '<span class="dim">-</span>' : `<span class="${x > 0 ? 'pos' : x < 0 ? 'neg' : ''}">${x > 0 ? '+' : ''}${(+x).toFixed(d)}</span>`);
+const day = (t) => (t ? new Date(t).toISOString().slice(0, 10) : '-');
+const dt = (t) => (t ? new Date(t).toISOString().slice(0, 16).replace('T', ' ') : '-');
+const badge = (c) => `<span class="b ${esc(c)}">${esc({ candidate: '후보', watch: '관찰', reject: '기각', unverifiable: '검증 불가' }[c] || c)}</span>`;
+const tbl = (head, rows, cls = '') => `<div class="tw"><table class="${cls}"><thead><tr>${head.map((h) => `<th class="${h.endsWith('#') ? 'num' : ''}">${esc(h.replace(/#$/, ''))}</th>`).join('')}</tr></thead><tbody>${rows.join('') || `<tr><td colspan="${head.length}" class="dim">없음</td></tr>`}</tbody></table></div>`;
+const api = async (p) => { const r = await fetch('/api/research/' + p); if (!r.ok) throw new Error(p + ' ' + r.status); return r.json(); };
+
+let S = { view: location.hash.slice(1) || 'rank', exp: null, sum: null, cat: null, asm: null, diag: null, hist: null, rp: { id: null, side: 'oos', sort: 'time', sel: null } };
+if (!VIEWS.some(([v]) => v === S.view)) S.view = 'rank';
+
+function tabs() {
+  $('#tabs').innerHTML = VIEWS.map(([v, t]) => `<button role="tab" data-v="${v}" aria-selected="${v === S.view}">${t}</button>`).join('');
+  $('#tabs').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; S.view = b.dataset.v; location.hash = S.view; tabs(); render(); };
+}
+
+async function load() {
+  const q = S.exp ? `?exp=${encodeURIComponent(S.exp)}` : '';
+  S.sum = await api('summary' + q);
+  if (S.sum.empty) { $('#main').innerHTML = `<div class="card"><p class="note">${esc(S.sum.note)}</p></div>`; return; }
+  S.exp = S.sum.exp;
+  $('#expPill').textContent = `${S.sum.exp} · 누적 실험 ${S.sum.experiments_total}`;
+  $('#expSel').innerHTML = S.sum.runs.map((r) => `<option ${r === S.exp ? 'selected' : ''}>${esc(r)}</option>`).join('');
+  render();
+}
+$('#expSel').onchange = (e) => { S.exp = e.target.value; S.rp.sel = null; load().catch(fail); };
+const fail = (e) => { $('#main').innerHTML = `<p class="err">${esc(e.message)}</p>`; };
+const need = async (k, p) => (S[k] ??= await api(p));
+
+async function render() {
+  const m = $('#main');
+  try {
+    const fn = { rank, coverage, discovery, batch, compare, replay, regime, assume, quality, history }[S.view];
+    m.innerHTML = await fn();
+    if (S.view === 'replay') bindReplay();
+    if (S.view === 'rank') m.querySelectorAll('tr[data-id]').forEach((tr) => tr.onclick = () => { S.rp.id = tr.dataset.id; S.rp.sel = null; S.view = 'replay'; location.hash = 'replay'; tabs(); render(); });
+  } catch (e) { fail(e); }
+}
+
+// ---------------- 1. ranking ----------------
+async function rank() {
+  const r = S.sum, R = r.ranking;
+  const cand = R.filter((x) => x.class === 'candidate'), watch = R.filter((x) => x.class === 'watch');
+  const best = R.find((x) => x.oos_n);
+  const verdict = cand.length
+    ? `비용 차감 후 OOS 기준을 모두 통과한 전략 ${cand.length}개: ${cand.map((x) => esc(x.title)).join(', ')}. 다음 단계는 같은 파라미터로 포워드 페이퍼 (가상 배분만).`
+    : `비용 차감 후 OOS 순이익 기준을 모두 통과한 전략은 없다. ${watch.length ? `관찰 ${watch.length}개 (${watch.map((x) => esc(x.title)).join(', ')})는 표본이 적거나 지연 1봉에서 수익이 사라진다.` : ''} 원가 대비 엣지가 부족하다는 결과이며 진입 조건을 느슨하게 해서 숫자를 만들지 않았다.`;
+  const rows = R.map((x) => `<tr class="click" data-id="${esc(x.id)}" title="눌러서 거래 재현">
+    <td>${badge(x.class)}</td><td>${esc(x.title)}<div class="dim">${esc(x.id)} · 등급 ${esc(x.grade)}</div></td>
+    <td class="num">${x.oos_n}</td><td class="num">${sg(x.oos_net)}</td><td class="num">${sg(x.oos_bps)}</td>
+    <td class="num">${x.oos_ci95_bps ? `${f(x.oos_ci95_bps[0], 1)} ~ ${f(x.oos_ci95_bps[1], 1)}` : '-'}</td>
+    <td class="num">${sg(x.latency1_bps)}</td><td class="num">${sg(x.maker_bps)}</td><td class="num">${sg(x.cost2x_bps)}</td><td class="num">${sg(x.size100k_bps)}</td>
+    <td class="num">${f(x.oos_win * 100, 0)}%</td><td class="num">${sg(x.oos_mdd)}</td><td class="num">${f(x.avg_hours, 2)}</td><td class="num">${x.oos_clusters ?? '-'}</td>
+    <td class="num">${sg(x.is_bps)}</td><td class="num">${f(x.dsr, 2)}</td><td>${esc(x.edge_verdict || '-')}</td><td class="wrapcell dim">${esc((x.why || []).join(' · '))}</td></tr>`);
+  const c = r.combination.combo || {};
+  return `<div class="card verdict"><h3>결론</h3><p class="note">${verdict}</p>
+    <p class="note dim">순위는 원시 손익이나 승률이 아니라 등급 → OOS 거래당 순이익(bps, $1k 레그, 수수료·슬리피지·펀딩 차감) 순. 후보 조건: ${esc(r.rules.candidate)}.</p></div>
+    <h2>요약</h2><div class="grid">
+      <div class="tile"><div class="k">검증한 전략</div><div class="v">${R.length}</div><div class="s">검증 불가 가설 ${r.untestable.length}개 별도</div></div>
+      <div class="tile"><div class="k">후보 / 관찰 / 기각</div><div class="v">${cand.length} / ${watch.length} / ${R.filter((x) => x.class === 'reject').length}</div><div class="s">가상 배분만, 실거래 없음</div></div>
+      <div class="tile"><div class="k">가장 좋은 OOS (bps/거래)</div><div class="v">${best ? sg(best.oos_bps, 1) : '-'}</div><div class="s">${best ? esc(best.title) + ` · n ${best.oos_n}` : ''}</div></div>
+      <div class="tile"><div class="k">동일 가중 조합 OOS 순이익</div><div class="v">${sg(c.net)}</div><div class="s">${esc((c.members || []).join(', ') || '대상 없음')} · ${c.days ?? 0}일</div></div>
+      <div class="tile"><div class="k">누적 실험 기록</div><div class="v">${r.experiments_total}</div><div class="s">experiments.jsonl</div></div>
+    </div>
+    <h2>순이익 순위 (OOS, 비용 차감)</h2>
+    ${tbl(['등급', '전략', 'OOS n#', 'OOS 순이익 $#', 'bps/거래#', 'CI95 bps#', '지연 1봉#', '메이커#', '비용 2배#', '$100k#', '승률#', 'MDD $#', '평균 보유 h#', '독립 묶음#', 'IS bps#', 'DSR#', '엣지 판정', '탈락 이유'], rows)}
+    <p class="note">행을 누르면 그 전략의 거래 재현으로 간다. 메이커 열은 체결 근사(가격이 지정가를 관통할 때만 체결)이며 대기열 위치를 모르므로 검증된 수치가 아니다.</p>`;
+}
+
+// ---------------- 2. coverage ----------------
+async function coverage() {
+  const c = await need('cat', 'catalog');
+  if (c.empty) return '<p class="note">catalog 없음</p>';
+  const by = {};
+  for (const s of c.series) { const k = `${s.venue}|${s.kind}|${s.res}`; (by[k] ||= []).push(s); }
+  const rows = Object.entries(by).map(([k, L]) => { const [v, kind, res] = k.split('|'); const rows = L.reduce((a, s) => a + s.rows, 0); const miss = L.reduce((a, s) => a + (s.dq?.missing || 0), 0), exp = L.reduce((a, s) => a + (s.dq?.expected || 0), 0);
+    return `<tr><td>${esc(v)}</td><td>${esc(kind)}</td><td>${esc(res)}</td><td class="num">${L.length}</td><td class="num">${rows.toLocaleString()}</td><td>${day(Math.min(...L.map((s) => s.first)))}</td><td>${day(Math.max(...L.map((s) => s.last)))}</td><td class="num">${exp ? f((1 - miss / exp) * 100, 2) + '%' : '-'}</td><td class="dim">${esc(L[0].source)}</td></tr>`; });
+  const per = c.series.map((s) => `<tr><td>${esc(s.venue)}</td><td>${esc(s.symbol)}</td><td>${esc(s.kind)}</td><td>${esc(s.res)}</td><td class="num">${s.rows.toLocaleString()}</td><td>${day(s.first)}</td><td>${day(s.last)}</td><td>${esc(s.dq?.grade || '-')}</td><td class="num">${s.dq?.missing_frac != null ? f(s.dq.missing_frac * 100, 3) + '%' : '-'}</td><td class="wrapcell dim">${esc(s.coverage_note || '')}</td></tr>`);
+  const P = S.sum.periods || {};
+  return `<div class="card"><p class="note">공개·무료 원천만 사용 (키 없음). 저장소 <code>${esc(S.sum.store)}</code>. 유니버스 ${esc((c.universe || []).join(' '))}. 마지막 구축 ${dt(Date.parse(c.built_at))}.</p>
+    <p class="note">기간: 1h 계층 ${day(c.period.h1_from)} ~ ${day(c.period.end - 1)} · 1m 계층 ${day(c.period.m1_from)} ~ ${day(c.period.end - 1)} · 호가 깊이 ${c.period.depth_days}일 · Tardis 호가 표본 ${c.samples?.tardis_book ?? 0}건</p>
+    ${c.failures?.length ? `<p class="note err">수집 실패 ${c.failures.length}건 (채우지 않음): ${c.failures.map((x) => esc(x.label + ' · ' + x.error)).join(', ')}</p>` : ''}</div>
+    <h2>원천·종류별 범위</h2>${tbl(['거래소', '종류', '해상도', '시리즈#', '행#', '시작', '끝', '채움률#', '원천'], rows)}
+    <h2>IS / OOS 분할</h2>${tbl(['계층', '시작', 'OOS 시작', '끝'], Object.entries({ m1: ['m1_from', 'm1_split'], h1: ['h1_from', 'h1_split'], hl: ['hl_from', 'hl_split'], depth: ['depth_from', 'depth_split'] }).map(([k, [a, b]]) => `<tr><td>${k}</td><td>${day(P[a])}</td><td>${day(P[b])}</td><td>${day(P.end - 1)}</td></tr>`))}
+    <h2>시리즈 전체 (${c.series.length})</h2>${tbl(['거래소', '종목', '종류', '해상도', '행#', '시작', '끝', 'DQ', '빠짐#', '메모'], per)}`;
+}
+
+// ---------------- 3. discovery ----------------
+async function discovery() {
+  const r = S.sum;
+  const cards = r.results.map((x) => `<div class="card"><div class="row" style="margin:0 0 6px">${badge(x.class)}<span class="b">${esc(x.version)}</span><span class="b">등급 ${esc(String(x.grade).split(':')[0])}</span></div>
+    <h3>${esc(x.title)}</h3><p class="note"><b>가설</b> ${esc(x.hypothesis)}</p><p class="note"><b>근거</b> ${esc(x.rationale)}</p>
+    <p class="note"><b>필요 데이터</b> ${esc((x.data_needs || []).join(' · '))}</p><p class="note dim">${esc(x.grade)}</p>
+    <p class="note">대상 ${Array.isArray(x.items_run) ? x.items_run.length : x.items_run}/${x.items_total} · 그리드 ${x.n_trials} · 선택 ${esc(x.selected_by)}</p>
+    ${x.unavailable?.length ? `<p class="note dim">데이터 없음: ${x.unavailable.map((u) => esc(u.key + ' (' + u.reason + ')')).join(', ')}</p>` : ''}
+    ${x.follow_ups?.length ? `<ul class="tight note">${x.follow_ups.map((u) => `<li>${esc(u)}</li>`).join('')}</ul>` : ''}</div>`);
+  const un = r.untestable.map((u) => `<div class="muted-box"><div class="row" style="margin:0 0 6px"><span class="b X">검증 불가</span></div><h3>${esc(u.title)}</h3><p class="note">${esc(u.reason)}</p><p class="note dim">필요: ${esc(u.need || '')}</p></div>`);
+  return `<h2>검증한 전략 (${r.results.length})</h2><div class="grid2">${cards.join('')}</div>
+    <h2>검증할 수 없는 전략 (${r.untestable.length})</h2><p class="note">필요한 과거 데이터가 공개되어 있지 않아 결과를 만들지 않았다. 수치를 추정해 채우지 않는다.</p><div class="grid2">${un.join('')}</div>`;
+}
+
+// ---------------- 4. batch ----------------
+async function batch() {
+  const blocks = S.sum.results.map((x) => {
+    const sel = JSON.stringify(x.params);
+    const rows = (x.trials || []).map((t) => { const on = JSON.stringify(t.params) === sel; return `<tr class="${on ? 'sel' : ''}"><td>${on ? '선택' : ''}</td><td>${esc(Object.entries(t.params).map(([k, v]) => `${k}=${v}`).join(' '))}</td><td class="num">${t.is_n ?? 0}</td><td class="num">${sg(t.is_mean, 3)}</td><td class="num">${sg(t.is_t, 2)}</td></tr>`; });
+    const sc = Object.entries(x.scenarios || {}).map(([k, v]) => `<tr><td>${esc(v.title)}</td><td class="num">${v.is?.n ?? 0}</td><td class="num">${sg(v.is_bps)}</td><td class="num">${v.oos?.n ?? 0}</td><td class="num">${sg(v.oos_bps)}</td><td class="num">${sg(v.oos?.net)}</td><td class="num">${v.stats?.signals ?? '-'}</td><td class="num">${v.stats?.skipped_busy ?? '-'}</td><td class="num">${v.stats?.maker_missed ?? '-'}</td></tr>`);
+    return `<h2>${esc(x.title)} ${badge(x.class)}</h2><p class="note">IS 에서만 고름: ${esc(x.selected_by)} · DSR ${f(x.dsr?.dsr)} (시도 ${x.dsr?.trials ?? 0}, 기준 SR ${f(x.dsr?.sr0, 3)}) · ${x.elapsed_s}s</p>
+      <div class="split"><div>${tbl(['', '파라미터', 'IS n#', 'IS 평균 $#', 'IS t#'], rows)}</div><div>${tbl(['시나리오', 'IS n#', 'IS bps#', 'OOS n#', 'OOS bps#', 'OOS $#', '신호#', '겹침 건너뜀#', '메이커 미체결#'], sc)}</div></div>`;
+  });
+  return `<div class="card"><p class="note">1차: 모든 그리드 점을 기본 비용으로 IS 구간에서 돌리고, IS 거래 ${S.sum.results[0]?.min_is_n ?? 30}건 이상인 점 가운데 IS t 통계가 가장 큰 점 하나를 고른다. 2차: 그 점 하나만 시나리오 6개로 IS·OOS 를 함께 돌린다. OOS 결과는 선택에 쓰지 않는다.</p></div>${blocks.join('')}`;
+}
+
+// ---------------- 5. compare ----------------
+function lineSvg(series, { w = 900, h = 220, yfmt = (v) => v.toFixed(1), zero = true, marks = [] } = {}) {
+  const all = series.flatMap((s) => s.pts.map((p) => p[1])).filter(Number.isFinite);
+  const xs = series.flatMap((s) => s.pts.map((p) => p[0]));
+  if (!all.length) return '<p class="note dim">데이터 없음</p>';
+  let lo = Math.min(...all, zero ? 0 : Infinity), hi = Math.max(...all, zero ? 0 : -Infinity); if (hi === lo) { hi += 1; lo -= 1; }
+  const x0 = Math.min(...xs), x1 = Math.max(...xs) || x0 + 1, L = 56, R = 10, T = 10, B = 24;
+  const X = (x) => L + ((x - x0) / (x1 - x0 || 1)) * (w - L - R), Y = (y) => T + (1 - (y - lo) / (hi - lo)) * (h - T - B);
+  const ticks = [lo, (lo + hi) / 2, hi];
+  const pal = ['var(--accent)', 'var(--amber)', 'var(--gain)', 'var(--loss)', 'var(--text-mid)', 'var(--text-dim)'];
+  return `<svg viewBox="0 0 ${w} ${h}" width="100%" role="img" style="display:block">
+    ${ticks.map((t) => `<line x1="${L}" x2="${w - R}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--chart-axis)" stroke-width="0.5"/><text x="${L - 6}" y="${Y(t) + 4}" text-anchor="end">${yfmt(t)}</text>`).join('')}
+    ${zero && lo < 0 && hi > 0 ? `<line x1="${L}" x2="${w - R}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--text-dim)" stroke-dasharray="3 3"/>` : ''}
+    ${marks.map((m) => `<line x1="${X(m.x)}" x2="${X(m.x)}" y1="${T}" y2="${h - B}" stroke="${m.color}" stroke-dasharray="${m.dash || '0'}" stroke-width="1"/><text x="${X(m.x) + 3}" y="${T + 10}" style="fill:${m.color}">${esc(m.label)}</text>`).join('')}
+    ${series.map((s, i) => `<polyline fill="none" stroke="${s.color || pal[i % pal.length]}" stroke-width="1.5" points="${s.pts.filter((p) => Number.isFinite(p[1])).map((p) => `${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join(' ')}"/>`).join('')}
+    <text x="${L}" y="${h - 6}">${esc(day(x0))}</text><text x="${w - R}" y="${h - 6}" text-anchor="end">${esc(day(x1))}</text></svg>
+    <div class="row note" style="margin-top:4px">${series.map((s, i) => `<span><span style="display:inline-block;width:10px;height:3px;background:${s.color || pal[i % pal.length]};vertical-align:middle"></span> ${esc(s.name)}</span>`).join('')}</div>`;
+}
+async function compare() {
+  const r = S.sum, sc = r.scenarios.map((s) => s.id);
+  const rows = r.results.map((x) => `<tr><td>${esc(x.title)}</td>${sc.map((k) => `<td class="num">${sg(x.scenarios?.[k]?.oos_bps)}</td>`).join('')}<td class="num">${sg(x.attribution_oos?.edge_before_cost)}</td><td class="num">${f(x.attribution_oos?.cost_share, 2)}</td></tr>`);
+  const ids = r.combination.strategies || [];
+  const cm = ids.map((a) => `<tr><td>${esc(a)}</td>${ids.map((b) => { const v = a === b ? 1 : r.combination.corr[`${a}|${b}`] ?? r.combination.corr[`${b}|${a}`]; return `<td class="num">${v == null ? '-' : f(v, 2)}</td>`; }).join('')}</tr>`);
+  const c = r.combination.combo || {};
+  const curve = c.curve?.length ? lineSvg([{ name: '동일 가중 조합 누적 OOS $', pts: c.curve.map((p) => [p.t ?? p[0], p.eq ?? p[1]]) }]) : '<p class="note dim">조합 대상 없음 (IS 평균 > 0 전략이 없음)</p>';
+  const ea = r.results.map((x) => { const a = x.attribution_oos || {}; return `<tr><td>${esc(x.title)}</td><td class="num">${sg(a.gross)}</td><td class="num">${sg(a.funding)}</td><td class="num">${sg(-a.fees)}</td><td class="num">${sg(-a.slip)}</td><td class="num">${sg(a.net)}</td><td>${esc(a.verdict || '-')}</td></tr>`; });
+  return `<h2>시나리오별 OOS bps/거래</h2>${tbl(['전략', ...r.scenarios.map((s) => s.title + '#'), '비용 전 엣지 $#', '비용 비중#'], rows)}
+    <h2>OOS 손익 분해 (전략 합계, $)</h2>${tbl(['전략', '가격#', '펀딩#', '수수료#', '슬리피지#', '순이익#', '판정'], ea)}
+    <h2>일별 OOS 순이익 상관</h2>${tbl(['', ...ids.map((x) => x + '#')], cm)}
+    <h2>동일 가중 조합</h2><div class="card"><p class="note">${esc(r.combination.combo?.rule || '')} · 구성 ${esc((c.members || []).join(', ') || '없음')} · 순이익 ${sg(c.net)} · MDD ${sg(c.mdd)} · 일 샤프 ${f(c.daily_sharpe)}</p>${curve}</div>`;
+}
+
+// ---------------- 6. replay ----------------
+async function replay() {
+  const R = S.sum.results;
+  S.rp.id ||= (S.sum.ranking.find((x) => x.oos_n) || R[0]).id;
+  const L = await api(`trades?exp=${encodeURIComponent(S.exp)}&id=${encodeURIComponent(S.rp.id)}&side=${S.rp.side}&sort=${S.rp.sort}&limit=300`).catch(() => ({ trades: [], total: 0 }));
+  const rows = L.trades.map((t) => `<tr class="click ${S.rp.sel === t.k ? 'sel' : ''}" data-k="${t.k}"><td>${dt(t.t_entry)}</td><td>${esc(t.sym)}</td><td class="dim">${esc(t.legs)}</td><td class="num">${f(t.hours, 2)}</td><td>${esc(t.reason)}</td><td class="num">${sg(t.net, 3)}</td><td class="num">${sg(t.gross, 3)}</td><td class="num">${sg(t.funding, 3)}</td><td class="num">${f(t.fees + t.slip, 3)}</td></tr>`);
+  return `<div class="row">
+      <select id="rpId">${R.map((x) => `<option value="${esc(x.id)}" ${x.id === S.rp.id ? 'selected' : ''}>${esc(x.title)}</option>`).join('')}</select>
+      <select id="rpSide"><option value="oos" ${S.rp.side === 'oos' ? 'selected' : ''}>OOS</option><option value="is" ${S.rp.side === 'is' ? 'selected' : ''}>IS</option></select>
+      <select id="rpSort"><option value="time">시간순</option><option value="net" ${S.rp.sort === 'net' ? 'selected' : ''}>좋은 순</option><option value="worst" ${S.rp.sort === 'worst' ? 'selected' : ''}>나쁜 순</option></select>
+      <span class="note">${L.total}건 중 ${L.trades.length}건 표시 · 행을 누르면 재현</span></div>
+    <div class="split"><div>${tbl(['진입 (UTC)', '종목', '레그', '보유 h#', '청산', '순이익 $#', '가격 $#', '펀딩 $#', '비용 $#'], rows)}</div><div id="rpView" class="card"><p class="note">왼쪽에서 거래를 고르면 진입 전후 봉, 펀딩 정산 시각, 손익 분해를 다시 그린다.</p></div></div>`;
+}
+function bindReplay() {
+  $('#rpId').onchange = (e) => { S.rp.id = e.target.value; S.rp.sel = null; render(); };
+  $('#rpSide').onchange = (e) => { S.rp.side = e.target.value; S.rp.sel = null; render(); };
+  $('#rpSort').onchange = (e) => { S.rp.sort = e.target.value; render(); };
+  document.querySelectorAll('#main tr[data-k]').forEach((tr) => tr.onclick = () => { S.rp.sel = +tr.dataset.k; document.querySelectorAll('#main tr.sel').forEach((x) => x.classList.remove('sel')); tr.classList.add('sel'); showTrade(S.rp.sel); });
+  if (S.rp.sel != null) showTrade(S.rp.sel);
+}
+async function showTrade(k) {
+  const v = $('#rpView'); v.innerHTML = '<p class="note">재현 중…</p>';
+  try {
+    const r = await api(`replay?exp=${encodeURIComponent(S.exp)}&id=${encodeURIComponent(S.rp.id)}&side=${S.rp.side}&k=${k}`);
+    const t = r.trade;
+    const series = r.legs.map((L) => { const e = L.entry_px; return { name: `${L.side > 0 ? '매수' : '매도'} ${L.venue} ${L.sym} (${L.res}, 진입가 대비 bps)`, pts: L.bars.map((b) => [b[0], (b[4] / e - 1) * 1e4]) }; });
+    const marks = [{ x: t.t_signal - (r.legs[0]?.res === '1m' ? 60000 : 3600000), label: '신호 봉', color: 'var(--text-dim)', dash: '2 2' }, { x: t.t_entry, label: '진입', color: 'var(--accent)' }, { x: t.t_exit, label: '청산', color: 'var(--amber)' }];
+    for (const L of r.legs) for (const s of L.settlements) if (s.inside) marks.push({ x: s.ts, label: `펀딩 ${L.venue}`, color: 'var(--gain)', dash: '1 3' });
+    const legRows = t.legs.map((L) => `<tr><td>${L.side > 0 ? '매수' : '매도'}</td><td>${esc(L.venue)}</td><td class="num">${f(L.entry_px, 6)}</td><td class="num">${f(L.exit_px, 6)}</td><td class="num">${sg(L.gross, 4)}</td><td class="num">${sg(L.funding, 4)}</td><td class="num">${L.settlements}</td></tr>`);
+    const st = r.legs.flatMap((L) => L.settlements.filter((s) => s.inside).map((s) => `<tr><td>${dt(s.ts)}</td><td>${esc(L.venue)}</td><td class="num">${f(s.rate * 1e4, 3)}</td><td>${L.side > 0 ? '롱 지급(+면)' : '숏 수취(+면)'}</td></tr>`));
+    v.innerHTML = `<h3>${esc(r.title)} · ${esc(t.sym)} · ${esc(S.rp.side.toUpperCase())} #${k}</h3>
+      <p class="note">신호 ${dt(t.t_signal)} · 진입 ${dt(t.t_entry)} · 청산 ${dt(t.t_exit)} (${esc(t.reason)}, ${f(t.hours, 2)}h, ${esc(t.entry_mode)})</p>
+      ${lineSvg(series, { h: 240, marks, yfmt: (x) => x.toFixed(0) })}
+      <div class="grid" style="margin-top:8px"><div class="tile"><div class="k">가격</div><div class="v">${sg(t.gross, 3)}</div></div><div class="tile"><div class="k">펀딩</div><div class="v">${sg(t.funding, 3)}</div></div><div class="tile"><div class="k">수수료</div><div class="v">${sg(-t.fees, 3)}</div></div><div class="tile"><div class="k">슬리피지</div><div class="v">${sg(-t.slip, 3)}</div></div><div class="tile"><div class="k">순이익 (실현, 시뮬레이션)</div><div class="v">${sg(t.net, 3)}</div><div class="s">자본 $${t.capital} · ${f(t.net / t.capital * 1e4, 1)} bps</div></div></div>
+      <h3 style="margin-top:12px">레그</h3>${tbl(['방향', '거래소', '진입가#', '청산가#', '가격 $#', '펀딩 $#', '정산 수#'], legRows)}
+      <h3 style="margin-top:12px">보유 중 펀딩 정산 (진입 초과, 청산 미만)</h3>${tbl(['시각', '거래소', '요율 bps#', '방향'], st)}
+      ${t.meta ? `<p class="note dim">신호 당시 값: ${esc(JSON.stringify(t.meta))}</p>` : ''}<p class="note dim">${esc(r.note)}</p>`;
+  } catch (e) { v.innerHTML = `<p class="err">${esc(e.message)}</p>`; }
+}
+
+// ---------------- 7. regime ----------------
+async function regime() {
+  const keys = ['vol_low|up', 'vol_low|down', 'vol_mid|up', 'vol_mid|down', 'vol_high|up', 'vol_high|down'];
+  const lab = (k) => ({ vol_low: '저변동', vol_mid: '중변동', vol_high: '고변동' }[k.split('|')[0]] + ' · ' + (k.endsWith('up') ? '상승' : '하락'));
+  const mk = (side) => S.sum.results.map((x) => { const g = x[`by_regime_${side}`] || {}; return `<tr><td>${esc(x.title)}</td>${keys.map((k) => g[k] ? `<td class="num">${sg(g[k].mean / 1000 * 1e4, 1)}<div class="dim">n ${g[k].n}</div></td>` : '<td class="num dim">-</td>').join('')}</tr>`; });
+  const cuts = S.sum.results[0]?.regime_cuts_annual_vol_pct;
+  const items = S.sum.results.map((x) => { const g = x.by_item_oos || {}; const e = Object.entries(g).sort((a, b) => b[1].n - a[1].n).slice(0, 12); return `<h3 style="margin-top:12px">${esc(x.title)}</h3>${tbl(['대상', 'n#', 'bps/거래#', '순이익 $#', '승률#'], e.map(([k, v]) => `<tr><td>${esc(k)}</td><td class="num">${v.n}</td><td class="num">${sg(v.mean / 1000 * 1e4, 1)}</td><td class="num">${sg(v.net)}</td><td class="num">${f(v.win * 100, 0)}%</td></tr>`))}`; });
+  return `<div class="card"><p class="note">국면 = BTC 7일 실현 변동성 3분위 (경계는 IS 구간에서만 계산: 연율 ${cuts ? cuts.map((c) => c + '%').join(' / ') : '-'}) × 30일 추세 부호. 칸 값은 거래당 bps ($1k 레그).</p></div>
+    <h2>OOS 국면별</h2>${tbl(['전략', ...keys.map((k) => lab(k) + '#')], mk('oos'))}
+    <h2>IS 국면별</h2>${tbl(['전략', ...keys.map((k) => lab(k) + '#')], mk('is'))}
+    <h2>대상(종목·거래소)별 OOS</h2>${items.join('')}`;
+}
+
+// ---------------- 8. assumptions ----------------
+async function assume() {
+  const a = await need('asm', 'assumptions');
+  const fees = Object.entries(a.fees).map(([v, x]) => `<tr><td>${esc(v)}</td><td class="num">${f(x.taker, 2)}</td><td class="num">${f(x.maker, 2)}</td><td class="wrapcell dim">${esc(x.source)}</td></tr>`);
+  const sc = a.scenarios.map((s) => `<tr><td>${esc(s.id)}</td><td>${esc(s.title)}</td><td class="dim">${esc(JSON.stringify(s.opts))}</td></tr>`);
+  return `<h2>체결·시간 규칙</h2><div class="card"><ul class="tight note">
+      <li>신호는 봉 i 의 종가 시점에 i 이하 봉만 보고 결정한다. 가장 빠른 체결은 봉 i+1 의 시가 (지연 시나리오는 한 봉 더 늦게).</li>
+      <li>단일 레그 손절·익절은 봉 안에서 그 가격에 체결, 같은 봉에서 둘 다 닿으면 손절 우선. 시가가 손절선을 뚫고 열리면 시가에 체결.</li>
+      <li>펀딩은 진입 시각 초과, 청산 시각 미만의 정산만 반영 (정확히 그 시각은 제외). 공개 정산 기록 기준이며 추정치를 쓰지 않는다.</li>
+      <li>메이커 진입은 지정가를 이후 봉이 관통할 때만 체결로 본다. 대기열 위치를 모르므로 검증 수치가 아니다.</li>
+      <li>같은 대상(slot)에는 동시에 한 포지션만. 겹치는 신호는 건너뛴다.</li>
+      <li>가격은 체결 종가(호가 아님). 거래소 간 가격차 전략은 호가 튕김이 가짜 차이를 만들 수 있어 등급 C.</li>
+      <li>미실현 손익은 표시하지 않는다. 모든 거래는 시뮬레이션 안에서 청산까지 끝난 값이다.</li></ul></div>
+    <h2>수수료 (bps)</h2>${tbl(['거래소', '테이커#', '메이커#', '근거'], fees)}
+    <p class="note">슬리피지: Tardis 호가 표본이 있으면 그 스프레드·깊이로, 없으면 종목별 가정값 ($1k 기준, 크기의 제곱근으로 증가). 가정값은 가정이라고 표시한다.</p>
+    <h2>시나리오</h2>${tbl(['id', '설명', '설정'], sc)}
+    <h2>분류 규칙</h2>${tbl(['등급', '조건'], Object.entries(a.rules).map(([k, v]) => `<tr><td>${badge(k)}</td><td class="wrapcell">${esc(v)}</td></tr>`))}
+    <h2>데이터 등급</h2><div class="card"><p class="note">${esc(typeof a.grades === 'string' ? a.grades : JSON.stringify(a.grades))}</p></div>`;
+}
+
+// ---------------- 9. quality + old engine diagnosis ----------------
+async function quality() {
+  const c = await need('cat', 'catalog'); const d = await need('diag', 'diagnosis');
+  const bad = c.series.filter((s) => s.dq && (s.dq.grade !== 'ok' || s.dq.missing_frac > 0)).sort((a, b) => (b.dq.missing_frac || 0) - (a.dq.missing_frac || 0));
+  const inst = (c.instruments || []).map((i) => `<tr><td>${esc(i.symbol)}</td><td>${esc(i.a)} / ${esc(i.b)}</td><td class="num">${i.overlap_h}</td><td class="num">${f(i.median_abs_gap_bps, 2)}</td><td class="num">${f(i.median_gap_bps, 2)}</td><td class="num">${f(i.ret_corr, 4)}</td><td>${esc(i.status)}</td><td class="dim">${esc(i.note || '')}</td></tr>`);
+  let diag = '<p class="note dim">진단 없음 (node scripts/fcresearch/diagnose.mjs)</p>';
+  const run = d.runs?.find((r) => r.trades_n);
+  if (run) {
+    const T = run.totals, pc = run.funding_public_check;
+    const rows = run.trades.map((t) => `<tr><td>${esc(t.canonical)}</td><td>${esc(t.long)} / ${esc(t.short)}</td><td class="num">${t.hold_h}</td><td class="num">${sg(t.decomposition.net, 3)}</td><td class="num">${sg(t.decomposition.mid_move, 3)}</td><td class="num">${sg(-t.decomposition.slip, 3)}</td><td class="num">${sg(-t.decomposition.fees, 3)}</td><td class="num">${sg(t.decomposition.funding, 3)}</td><td class="num">${f(t.decomposition.residual, 6)}</td><td class="num">${t.funding_check.settled_public}/${t.funding_events}</td><td class="num">${sg(t.funding_check.engine_amount_on_verifiable_usd, 3)}</td><td class="num">${sg(t.funding_check.public_amount_on_verifiable_usd, 3)}</td><td class="num">${sg(t.expected_net_usd, 3)}</td></tr>`);
+    const rej = Object.entries(run.rejections.reasons).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<tr><td>${esc(k)}</td><td class="num">${v.toLocaleString()}</td></tr>`);
+    const qc = (d.quote_coverage || []).map((v) => `<tr><td>${esc(v.venue)}</td><td class="num">${v.quote_share_7d != null ? f(v.quote_share_7d * 100, 1) + '%' : '-'}</td><td class="num">${v.funding_share_7d != null ? f(v.funding_share_7d * 100, 0) + '%' : '-'}</td><td>${esc((v.depth_assets || []).join(' '))}</td><td class="num">${v.reading_vs_settled ? f(v.reading_vs_settled.exact_share * 100, 1) + '% (n ' + v.reading_vs_settled.n + ')' : '-'}</td></tr>`);
+    diag = `<div class="card verdict"><p class="note">예전 펀딩 캐리 페이퍼 엔진 (${esc(run.run)}) 거래 ${run.trades_n}건 순이익 ${sg(T.net, 2)}$ = 가격 ${sg(T.mid_move, 2)} − 슬리피지 ${f(T.slip, 2)} − 수수료 ${f(T.fees, 2)} + 펀딩 ${sg(T.funding, 2)} (잔차 ${f(T.residual, 6)}, 항등식 ${run.identity_ok ? '성립' : '깨짐'}).
+      펀딩을 빼면 ${sg(run.net_if_only_price, 2)}$. 펀딩 정산 ${run.funding_events}건 중 엔진이 확정으로 기록한 것 ${run.funding_by_class.settled_verified || 0}건, 나머지 ${run.funding_by_class.observed_estimate || 0}건은 추정.
+      공개 정산 기록과 맞춰볼 수 있는 ${pc.settled}건에서 엔진 기록 ${sg(pc.engine_usd, 2)}$ vs 공개 정산 ${sg(pc.public_usd, 2)}$. 나머지 ${pc.unverifiable}건은 Lighter·Extended 처럼 공개 정산 기록이 없어 검증 불가.
+      예상 순이익 합 ${sg(T.expected, 2)}$ 대비 실현 ${sg(T.net, 2)}$. 거절 ${run.rejections.n.toLocaleString()}건.</p></div>
+      <div class="tw" style="margin-top:8px">${tbl(['종목', '롱 / 숏', '보유 h#', '순이익#', '가격#', '슬리피지#', '수수료#', '펀딩#', '잔차#', '공개 확인#', '엔진 펀딩#', '공개 펀딩#', '예상#'], rows)}</div>
+      <div class="split" style="margin-top:8px"><div>${tbl(['거절 이유', '건수#'], rej)}</div><div>${tbl(['거래소', '호가 커버리지 7일#', '펀딩 커버리지#', '깊이 표본 종목', '관측 펀딩 = 정산#'], qc)}</div></div>`;
+  }
+  return `<h2>시리즈 품질</h2><p class="note">빠진 봉은 비워 두고 채우지 않는다 (재표본 봉은 하위 봉이 하나라도 빠지면 쓰지 않음). 수집 실패 ${c.failures.length}건: ${c.failures.map((x) => esc(x.label + ' · ' + x.error)).join(', ') || '없음'}.</p>
+    ${tbl(['거래소', '종목', '종류', '해상도', 'DQ', '예상#', '빠짐#', '빠짐 %#', 'NaN 행#', '가장 큰 공백'], bad.map((s) => `<tr><td>${esc(s.venue)}</td><td>${esc(s.symbol)}</td><td>${esc(s.kind)}</td><td>${esc(s.res)}</td><td>${esc(s.dq.grade)}</td><td class="num">${(s.dq.expected || 0).toLocaleString()}</td><td class="num">${(s.dq.missing || 0).toLocaleString()}</td><td class="num">${f((s.dq.missing_frac || 0) * 100, 3)}</td><td class="num">${s.dq.rows_with_nan ?? 0}</td><td class="dim">${esc((s.dq.largest_gaps || []).slice(0, 2).map((g) => Array.isArray(g) ? `${day(g[0])}~${day(g[1])} (${g[2]}봉)` : JSON.stringify(g)).join(', '))}</td></tr>`))}
+    <h2>같은 기초자산 확인 (거래소 간)</h2>${tbl(['종목', '거래소', '겹친 시간#', '|차이| 중앙 bps#', '차이 중앙 bps#', '수익률 상관#', '판정', '메모'], inst)}
+    <h2>예전 엔진 진단 (§1)</h2>${diag}`;
+}
+
+// ---------------- 10. history ----------------
+async function history() {
+  const h = await need('hist', 'experiments');
+  const rows = h.experiments.slice().reverse().map((e) => `<tr><td>${esc(e.exp)}</td><td>${esc(e.id)}</td><td>${esc(e.version)}</td><td>${badge(e.class)}</td><td class="dim">${esc(Object.entries(e.params || {}).map(([k, v]) => `${k}=${v}`).join(' '))}</td><td class="num">${e.is_n ?? e.is?.n ?? '-'}</td><td class="num">${sg(e.is_bps)}</td><td class="num">${e.oos_n ?? e.oos?.n ?? '-'}</td><td class="num">${sg(e.oos_bps)}</td><td class="num">${f(typeof e.dsr === 'object' ? e.dsr?.dsr : e.dsr, 3)}</td><td>${esc(e.edge || '-')}</td><td class="wrapcell dim">${esc((e.why || []).join(' · '))}</td></tr>`);
+  return `<div class="card"><p class="note">모든 실행은 experiments.jsonl 에 덧붙여 쌓인다 (지우거나 고치지 않음). 같은 전략·버전을 여러 번 돌린 기록도 그대로 남아 과최적화 판단에 쓰인다. 실행 ${S.sum.runs.length}개, 기록 ${h.experiments.length}건.</p></div>
+    ${tbl(['실험', '전략', '버전', '등급', '파라미터', 'IS n#', 'IS bps#', 'OOS n#', 'OOS bps#', 'DSR#', '엣지', '이유'], rows)}`;
+}
+
+tabs();
+load().catch(fail);
+</script>
+</body>
+</html>

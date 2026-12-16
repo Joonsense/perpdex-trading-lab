@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Funding Carry Paper · PerpDEX Lab (local)</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/swan.css">
+<style>
+  body { margin: 0; }
+  .top { position: sticky; top: 0; z-index: 20; background: rgba(var(--bg-rgb), .95); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); }
+  .top .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); padding-top: var(--space-3); padding-bottom: var(--space-3); }
+  .brand { font-weight: 600; font-size: var(--fs-md); white-space: nowrap; }
+  .paper { font-size: var(--fs-xs); color: var(--amber); border: 1px solid rgba(var(--amber-rgb), .5); border-radius: var(--radius-ctl); padding: 2px 8px; white-space: nowrap; }
+  .ctl { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; margin-left: auto; }
+  select, input, button { font: inherit; font-size: var(--fs-md); color: var(--text); background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius-ctl); min-height: 36px; padding: 0 10px; }
+  button { cursor: pointer; } button:hover { background: var(--surface-2); }
+  button.on { color: var(--accent); border-color: var(--accent); }
+  nav.tabs { display: flex; gap: 2px; overflow-x: auto; }
+  nav.tabs button { border: 0; background: transparent; color: var(--text-mid); border-bottom: 2px solid transparent; border-radius: 0; min-height: 40px; white-space: nowrap; }
+  nav.tabs button[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); }
+  main.wrap { padding-top: var(--space-6); padding-bottom: 64px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: var(--space-3); }
+  .tile { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); padding: var(--card-pad); min-width: 0; }
+  .tile .k { font-size: var(--fs-xs); color: var(--text-dim); }
+  .tile .v { font-size: var(--fs-xl); font-weight: 600; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .tile .s { font-size: var(--fs-xs); color: var(--text-mid); margin-top: 4px; }
+  .tile.unreal { border-style: dashed; }
+  h2 { margin: var(--sec-gap) 0 var(--space-3); }
+  h2:first-child { margin-top: 0; }
+  .note { font-size: var(--fs-sm); color: var(--text-mid); line-height: var(--lh-prose); }
+  .warn { color: var(--amber); }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); padding: var(--card-pad); }
+  .verdict { border-left: 3px solid var(--amber); }
+  .verdict li { margin: 4px 0; }
+  .tw { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-card); }
+  table { border-collapse: collapse; width: 100%; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
+  th, td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
+  th { position: sticky; top: 0; background: var(--surface-2); color: var(--text-mid); font-weight: 500; cursor: pointer; user-select: none; }
+  th[data-dir="asc"]::after { content: " ▲"; } th[data-dir="desc"]::after { content: " ▼"; }
+  td.n, th.n { text-align: right; }
+  tr:hover td { background: rgba(var(--accent-rgb), .05); }
+  .bar { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; margin-bottom: var(--space-3); }
+  .chip { display: inline-block; font-size: var(--fs-xs); padding: 1px 6px; border-radius: 4px; background: var(--surface-2); color: var(--text-mid); margin: 1px 2px 1px 0; }
+  .chip.ok { color: var(--gain); } .chip.bad { color: var(--loss); } .chip.am { color: var(--amber); }
+  svg text { fill: var(--chart-tick); font-size: 11px; }
+  .empty { padding: var(--space-6); color: var(--text-dim); text-align: center; }
+  .two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-4); }
+  .two > div, main.wrap > * { min-width: 0; }
+  @media (max-width: 760px) { .two { grid-template-columns: minmax(0, 1fr); } .ctl { margin-left: 0; width: 100%; } .tile .v { font-size: var(--fs-lg); } th, td { padding: 6px 8px; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <span class="brand">Funding Carry Paper</span>
+    <span class="paper" data-t="paper"></span>
+    <a href="/research" style="color:var(--accent,inherit);font-size:13px">Research</a>
+    <div class="ctl">
+      <select id="run" aria-label="run"></select>
+      <input id="from" type="date" aria-label="from">
+      <input id="to" type="date" aria-label="to">
+      <input id="q" type="search" placeholder="검색" aria-label="search" style="width:140px">
+      <button id="lang" title="KO / EN">EN</button>
+    </div>
+  </div>
+  <div class="wrap"><nav class="tabs" role="tablist" id="tabs"></nav></div>
+</header>
+<main class="wrap" id="main"></main>
+<script>
+const I18N = {
+  ko: { paper: '모의 매매 전용 · 실주문 없음', search: '검색', tabs: { overview: '개요', scanner: '스캐너', positions: '포지션', history: '거래 내역', lab: '전략 실험', dq: '데이터 품질' },
+    realized: '실현 순손익', trades: '종료 거래', win: '승률', fees: '수수료', slip: '슬리피지', funding: '펀딩 (추정 포함)', fverified: '펀딩 정산 확인분', mid: '가격 변동 손익',
+    mdd: '최대 낙폭 (실현)', roc: '자본 대비 수익', unreal: '미실현 (열린 거래, 실현 아님)', util: '평균 자본 사용', perhour: '쌍·시간당 순손익', hedgefail: '헤지 실패',
+    curve: '누적 실현 손익', byexit: '청산 사유별', bypair: '거래소 쌍별', byasset: '자산별', byhold: '보유 시간별', hist: '수익률 분포 (bp, 명목 대비)',
+    verdict: '검증 상태', none: '없음', csv: 'CSV', hours: '시간 범위', all: '전체', accepted: '진입', rejected: '거절', reasons: '거절 사유 상위',
+    close: '수동 청산', closeq: '이 모의 거래를 다음 틱에 청산할까요? (실주문 없음)', noforward: '포워드 실행 기록이 없습니다', lastrun: '최근 실행', nextrun: '다음 실행', lag: '데이터 지연',
+    exp: '실험', note_lab: '보유 1·2·4·8시간과 자동은 기본 전략, 12·24시간은 실험 설정으로만 실행한 결과입니다. 같은 기간, 같은 데이터, 같은 비용 모델.',
+    dqnote: '거래소별 데이터 범위. 시세 범위가 낮으면 체결가를 검증할 수 없고, 정산 기록이 끝난 뒤의 펀딩은 추정입니다.', missing: '빠진 마크', waits: '청산 대기', classes: '펀딩 분류',
+    simul: '모의 가능', taker: '테이커 bp', interval: '정산 주기 h', quote7: '7일 시세 범위', depth: '호가 깊이 자산', settled: '정산 기록 마지막', rvs: '관측 대 정산 일치',
+    est_label: '추정', ver_label: '정산 확인' },
+  en: { paper: 'Paper only · no real orders', search: 'Search', tabs: { overview: 'Overview', scanner: 'Scanner', positions: 'Positions', history: 'History', lab: 'Strategy Lab', dq: 'Data Quality' },
+    realized: 'Realized net', trades: 'Closed trades', win: 'Win rate', fees: 'Fees', slip: 'Slippage', funding: 'Funding (incl. estimates)', fverified: 'Funding, settled verified', mid: 'Price move P&L',
+    mdd: 'Max drawdown (realized)', roc: 'Return on capital', unreal: 'Unrealized (open, not realized)', util: 'Avg capital used', perhour: 'Net per pair hour', hedgefail: 'Hedge failures',
+    curve: 'Cumulative realized P&L', byexit: 'By exit reason', bypair: 'By venue pair', byasset: 'By asset', byhold: 'By hold', hist: 'Return distribution (bp of notional)',
+    verdict: 'Verification status', none: 'none', csv: 'CSV', hours: 'Hours', all: 'All', accepted: 'Accepted', rejected: 'Rejected', reasons: 'Top reject reasons',
+    close: 'Manual close', closeq: 'Close this paper trade at the next tick? (no real order)', noforward: 'No forward run yet', lastrun: 'Last run', nextrun: 'Next run', lag: 'Data lag',
+    exp: 'experiment', note_lab: 'Holds 1, 2, 4, 8 h and auto are the default strategy; 12 and 24 h ran only under the experiment config. Same window, data and cost model.',
+    dqnote: 'Data coverage per venue. Low quote coverage means fills cannot be checked; funding after the last settled record is an estimate.', missing: 'Missing marks', waits: 'Exit waits', classes: 'Funding classes',
+    simul: 'Simulable', taker: 'Taker bp', interval: 'Interval h', quote7: 'Quote cover 7d', depth: 'Depth assets', settled: 'Settled until', rvs: 'Reading vs settled',
+    est_label: 'estimate', ver_label: 'settled' },
+};
+const S = { lang: localStorage.fcLang || 'ko', tab: location.hash.slice(1) || 'overview', run: localStorage.fcRun || '', data: null, sort: {} };
+const $ = (s, el = document) => el.querySelector(s);
+const t = (k) => k.split('.').reduce((o, x) => o?.[x], I18N[S.lang]) ?? k;
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const usd = (x, d = 2) => (x == null ? '—' : (x < 0 ? '−$' : '$') + Math.abs(x).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }));
+const pct = (x) => (x == null ? '—' : (x * 100).toFixed(1) + '%');
+const num = (x, d = 2) => (x == null ? '—' : Number(x).toLocaleString('en-US', { maximumFractionDigits: d }));
+const cls = (x) => (x == null ? '' : x > 0 ? 'gain' : x < 0 ? 'loss' : 'flat');
+const dt = (ms) => (ms ? new Date(ms).toISOString().slice(5, 16).replace('T', ' ') : '—');
+const TABS = ['overview', 'scanner', 'positions', 'history', 'lab', 'dq'];
+
+function qs(extra = {}) {
+  const [kind, id] = (S.run || 'forward|forward').split('|');
+  const p = new URLSearchParams({ kind, id, ...extra });
+  if ($('#from').value) p.set('from', $('#from').value);
+  if ($('#to').value) p.set('to', $('#to').value);
+  return p.toString();
+}
+async function j(url, opt) { const r = await fetch(url, opt); const b = await r.json().catch(() => ({})); if (!r.ok) throw new Error(b.error || r.status); return b; }
+
+// sortable, searchable table. cols: [key, label, render(row) -> html, value(row) -> sort value, numeric]
+function table(id, cols, rows, opts = {}) {
+  const q = $('#q').value.trim().toLowerCase();
+  let rs = q ? rows.filter((r) => JSON.stringify(r).toLowerCase().includes(q)) : rows.slice();
+  const s = S.sort[id];
+  if (s) { const c = cols.find((x) => x[0] === s.k); if (c) { const v = c[3] || ((r) => r[c[0]]); rs.sort((a, b) => { const A = v(a), B = v(b); return (A == null) - (B == null) || (A < B ? -1 : A > B ? 1 : 0) * (s.d === 'asc' ? 1 : -1); }); } }
+  if (!rs.length) return `<div class="tw"><div class="empty">${opts.empty || t('none')}</div></div>`;
+  const head = cols.map((c) => `<th class="${c[4] ? 'n' : ''}" data-tb="${id}" data-k="${c[0]}" ${s?.k === c[0] ? `data-dir="${s.d}"` : ''}>${esc(c[1])}</th>`).join('');
+  const body = rs.slice(0, opts.limit || 2000).map((r) => `<tr>${cols.map((c) => `<td class="${c[4] ? 'n' : ''}">${c[2] ? c[2](r) : esc(r[c[0]])}</td>`).join('')}</tr>`).join('');
+  return `<div class="tw"><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
+}
+document.addEventListener('click', (e) => {
+  const th = e.target.closest('th[data-tb]');
+  if (th) { const id = th.dataset.tb, k = th.dataset.k, cur = S.sort[id]; S.sort[id] = { k, d: cur?.k === k && cur.d === 'desc' ? 'asc' : 'desc' }; render(); }
+});
+const tile = (k, v, s = '', c = '', extra = '') => `<div class="tile ${extra}"><div class="k">${esc(k)}</div><div class="v ${c}">${v}</div>${s ? `<div class="s">${s}</div>` : ''}</div>`;
+
+function curveSvg(curve) {
+  if (!curve?.length) return `<div class="empty">${t('none')}</div>`;
+  const W = 800, H = 200, P = 34, xs = curve.map((p) => p.T), ys = [0, ...curve.map((p) => p.cum_usd)];
+  const x0 = Math.min(...xs), x1 = Math.max(...xs) || x0 + 1, y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const X = (x) => P + ((x - x0) / Math.max(x1 - x0, 1)) * (W - P - 8), Y = (y) => 8 + (1 - (y - y0) / Math.max(y1 - y0, 1e-9)) * (H - 30);
+  const pts = [[x0, 0], ...curve.map((p) => [p.T, p.cum_usd])].map(([x, y]) => `${X(x).toFixed(1)},${Y(y).toFixed(1)}`).join(' ');
+  const last = curve.at(-1).cum_usd;
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${esc(t('curve'))}">
+    <line x1="${P}" x2="${W - 8}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--chart-axis)" stroke-dasharray="3 3"/>
+    <polyline points="${pts}" fill="none" stroke="${last >= 0 ? 'var(--gain)' : 'var(--loss)'}" stroke-width="1.75"/>
+    <text x="2" y="${Y(y1) + 4}">${usd(y1, 0)}</text><text x="2" y="${Y(y0) + 4}">${usd(y0, 0)}</text>
+    <text x="${P}" y="${H - 4}">${dt(x0)}</text><text x="${W - 8}" y="${H - 4}" text-anchor="end">${dt(x1)}</text></svg>`;
+}
+function histSvg(hist) {
+  const W = 800, H = 160, n = hist.length, bw = (W - 20) / n, mx = Math.max(1, ...hist.map((h) => h.n));
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${esc(t('hist'))}">${hist.map((h, i) => {
+    const bh = (h.n / mx) * (H - 40), x = 10 + i * bw, neg = h.hi != null && h.hi <= 0;
+    const lab = h.lo == null ? `<${h.hi}` : h.hi == null ? `≥${h.lo}` : `${h.lo}..${h.hi}`;
+    return `<rect x="${x + 2}" y="${H - 22 - bh}" width="${bw - 4}" height="${bh}" fill="${neg ? 'var(--loss)' : 'var(--gain)'}" opacity=".75"/><text x="${x + bw / 2}" y="${H - 6}" text-anchor="middle">${lab}</text>${h.n ? `<text x="${x + bw / 2}" y="${H - 26 - bh}" text-anchor="middle">${h.n}</text>` : ''}`;
+  }).join('')}</svg>`;
+}
+const groupCols = (lbl) => [['key', lbl], ['n', 'n', null, null, true], ['wins', 'W', null, null, true], ['net_usd', t('realized'), (r) => `<span class="${cls(r.net_usd)}">${usd(r.net_usd)}</span>`, null, true],
+  ['funding_usd', t('funding'), (r) => usd(r.funding_usd), null, true], ['cost_usd', `${t('fees')}+${t('slip')}`, (r) => usd(r.cost_usd), null, true]];
+
+function overview(d) {
+  const m = d.metrics, R = m.realized;
+  const st = d.status;
+  const vlist = [
+    `${R.size_verified_trades}/${R.n} — ${S.lang === 'ko' ? '호가 깊이로 크기까지 검증한 체결 (나머지는 시간별 최우선 호가만)' : 'fills size-checked against depth (rest: hourly touch only)'}`,
+    `${R.funding_verified_trades}/${R.n} — ${S.lang === 'ko' ? '펀딩 전부 정산 기록으로 확인 (나머지는 관측값 추정)' : 'trades whose funding is all settlement-verified (rest: reading estimates)'}`,
+    `${usd(R.funding_verified_usd)} / ${usd(R.funding_usd)} — ${S.lang === 'ko' ? '펀딩 중 정산 확인 금액' : 'funding that is settlement-verified'}`,
+    `${R.recovery_never} — ${S.lang === 'ko' ? '보유 중 펀딩이 4회 체결 비용을 끝내 못 넘은 거래' : 'trades whose funding never covered the 4-fill cost'}`,
+    `${m.trades.hedge_failed} / ${m.trades.fill_failed} / ${m.trades.abnormal} — ${S.lang === 'ko' ? '헤지 실패 / 체결 실패 / 이상 표시' : 'hedge failed / fill failed / abnormal'}`,
+  ];
+  return `
+  ${d.kind === 'forward' && st ? `<p class="note">${t('lastrun')} ${esc(st.run_at?.slice(0, 16).replace('T', ' '))} UTC · ${t('lag')} ${st.lag_min} min · last tick ${esc(st.last_tick?.slice(0, 16) ?? '—')}</p>` : `<p class="note">${esc(d.note || '')}</p>`}
+  <div class="grid">
+    ${tile(t('realized'), usd(R.net_usd), `${R.n} ${S.lang === 'ko' ? '건' : 'trades'} · ${t('roc')} ${num(R.ret_on_capital_bps)} bp`, cls(R.net_usd))}
+    ${tile(t('win'), pct(R.win_rate), `${R.wins}/${R.n}`)}
+    ${tile(t('funding'), usd(R.funding_usd), `${t('ver_label')} ${usd(R.funding_verified_usd)} · ${t('est_label')} ${usd(R.funding_estimate_usd)}`, cls(R.funding_usd))}
+    ${tile(`${t('fees')} + ${t('slip')}`, usd(-(R.fees_usd + R.slip_usd)), `${usd(R.fees_usd)} + ${usd(R.slip_usd)}`, 'loss')}
+    ${tile(t('mid'), usd(R.mid_move_usd), '', cls(R.mid_move_usd))}
+    ${tile(t('mdd'), usd(R.max_drawdown_usd), '', cls(R.max_drawdown_usd))}
+    ${tile(t('perhour'), usd(R.net_per_pair_hour_usd, 3), `avg ${num(R.held_avg_h)} h · med ${num(R.held_median_h)} h`)}
+    ${tile(t('util'), pct(m.utilization.avg_capital_used_frac), `turnover ${num(m.utilization.turnover_x)}x`)}
+    ${tile(t('unreal'), usd(m.unrealized.usd), `${m.unrealized.n} open${m.unrealized.complete ? '' : ' · ' + (S.lang === 'ko' ? '일부 시세 없음' : 'some marks missing')}`, cls(m.unrealized.usd), 'unreal')}
+  </div>
+  <h2>${t('verdict')}</h2>
+  <div class="card verdict"><ul class="note" style="margin:0;padding-left:18px">${vlist.map((x) => `<li>${x}</li>`).join('')}</ul>
+    <p class="note warn" style="margin:8px 0 0">${R.size_verified_trades === 0 || R.funding_verified_trades < R.n ? (S.lang === 'ko' ? '이 결과는 검증된 수익이 아닙니다. 체결 크기와 펀딩 정산이 확인되지 않은 부분을 포함합니다.' : 'Not a verified edge: includes fills without size checks and funding without settlement records.') : ''}</p></div>
+  <h2>${t('curve')}</h2><div class="card">${curveSvg(R.curve)}</div>
+  <div class="two"><div><h2>${t('byexit')}</h2>${table('byexit', groupCols(t('byexit')), m.by_exit)}</div><div><h2>${t('bypair')}</h2>${table('bypair', groupCols(t('bypair')), m.by_pair)}</div></div>
+  <div class="two"><div><h2>${t('byasset')}</h2>${table('byasset', groupCols(t('byasset')), m.by_asset)}</div><div><h2>${t('byhold')}</h2>${table('byhold', groupCols(t('byhold')), m.by_hold)}</div></div>
+  <h2>${t('hist')}</h2><div class="card">${histSvg(R.hist)}</div>`;
+}
+
+const tradeCols = (live) => [
+  ['canonical', S.lang === 'ko' ? '자산' : 'Asset', (r) => `<b>${esc(r.canonical)}</b>`],
+  ['pair', S.lang === 'ko' ? '롱 → 숏' : 'Long → Short', (r) => `${esc(r.long_venue)} → ${esc(r.short_venue)}`, (r) => r.long_venue + r.short_venue],
+  ['status', S.lang === 'ko' ? '상태' : 'Status', (r) => `<span class="chip ${r.status === 'CLOSED' ? '' : r.status === 'OPEN' ? 'ok' : r.status === 'EXIT_PENDING' ? 'am' : 'bad'}">${esc(r.status)}</span>${r.abnormal ? ' <span class="chip bad">abnormal</span>' : ''}${r.partial ? ' <span class="chip am">partial</span>' : ''}`],
+  ['entry_T', S.lang === 'ko' ? '진입 UTC' : 'Entry UTC', (r) => dt(r.entry_T ?? r.signal_T), (r) => r.entry_T ?? r.signal_T],
+  live ? ['planned_exit_T', S.lang === 'ko' ? '예정 청산' : 'Planned exit', (r) => dt(r.planned_exit_T)] : ['closed_T', S.lang === 'ko' ? '청산 UTC' : 'Closed UTC', (r) => dt(r.closed_T)],
+  ['hold_h', 'h', (r) => num(live ? r.hold_h : r.realized?.held_h), (r) => (live ? r.hold_h : r.realized?.held_h), true],
+  ['exit_reason', S.lang === 'ko' ? '사유' : 'Reason', (r) => esc(r.exit_reason ?? '—')],
+  live ? ['unrealized_usd', t('unreal'), (r) => `<span class="${cls(r.unrealized_usd)}">${usd(r.unrealized_usd)}</span>${r.mark_missing ? ' <span class="chip am">no mark</span>' : ''}`, null, true]
+       : ['net', t('realized'), (r) => `<span class="${cls(r.realized?.net_usd)}">${usd(r.realized?.net_usd)}</span>`, (r) => r.realized?.net_usd, true],
+  ['funding', S.lang === 'ko' ? '펀딩' : 'Funding', (r) => (r.realized ? `${usd(r.realized.funding_usd)} <span class="chip">${r.realized.funding_basis === 'settled_verified' ? t('ver_label') : r.realized.funding_basis === 'no_settlement' ? '0' : t('est_label')}</span>` : `${r.funding_n} ev`), (r) => r.realized?.funding_usd, true],
+  ['cost', `${t('fees')}+${t('slip')}`, (r) => (r.realized ? usd(r.realized.fees_usd + (r.realized.slip_usd || 0)) : '—'), (r) => r.realized ? r.realized.fees_usd + (r.realized.slip_usd || 0) : null, true],
+  ['mid', t('mid'), (r) => usd(r.realized?.mid_move_usd), (r) => r.realized?.mid_move_usd, true],
+  ['exp', S.lang === 'ko' ? '진입 시 예상' : 'Expected', (r) => usd(r.expected_net_usd), (r) => r.expected_net_usd, true],
+  ['fill', S.lang === 'ko' ? '체결 근거' : 'Fill basis', (r) => `<span class="chip ${r.fill_tier === 'depth' ? 'ok' : 'am'}">${esc(r.fill_tier ?? '—')}</span>`],
+  ...(live && S.run.startsWith('forward') ? [['act', '', (r) => `<button data-close="${esc(r.trade_id)}">${t('close')}</button>`]] : []),
+];
+function positions(d) {
+  const live = d.trades.filter((r) => r.status === 'OPEN' || r.status === 'EXIT_PENDING');
+  return `<p class="note">${S.lang === 'ko' ? '미실현 손익은 지금 양쪽을 테이커로 청산한다고 가정한 값이며 실현 손익에 더하지 않습니다.' : 'Unrealized assumes both legs closed now at taker; it is never added to realized P&L.'}</p>
+  <div class="bar"><a href="/api/csv?${qs({ what: 'trades' })}"><button>${t('csv')}</button></a></div>${table('pos', tradeCols(true), live, { empty: S.lang === 'ko' ? '열린 모의 거래 없음' : 'No open paper trades' })}`;
+}
+function history(d) {
+  const done = d.trades.filter((r) => !(r.status === 'OPEN' || r.status === 'EXIT_PENDING'));
+  return `<div class="bar"><span class="note">${done.length} rows</span><a href="/api/csv?${qs({ what: 'trades' })}"><button>${t('csv')}</button></a></div>${table('hist', tradeCols(false), done)}`;
+}
+async function scanner() {
+  const h = S.scanHours || 24, dec = S.scanDec || 'all';
+  const s = await j(`/api/scanner?${qs({ hours: h })}`);
+  const rows = s.rows.filter((r) => dec === 'all' || r.decision === dec);
+  const rc = {};
+  for (const r of s.rows) if (r.decision === 'rejected') for (const x of r.reasons) { const k = x.split(':')[0]; rc[k] = (rc[k] || 0) + 1; }
+  const top = Object.entries(rc).sort((a, b) => b[1] - a[1]).slice(0, 10);
+  return `<div class="bar">
+    <label class="note">${t('hours')} <select id="sh">${[1, 6, 24, 72, 168, 720].map((x) => `<option ${x === h ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
+    ${['all', 'accepted', 'rejected'].map((x) => `<button data-dec="${x}" class="${x === dec ? 'on' : ''}">${t(x)}</button>`).join('')}
+    <a href="/api/csv?${qs({ what: 'scanner', hours: h })}"><button>${t('csv')}</button></a>
+    <span class="note">last hour ${dt(s.last_T)} UTC${s.stale ? ' · <span class="warn">stale</span>' : ''} · ${s.rows.length} rows</span></div>
+  ${s.funnel ? `<p class="note">funnel (last hour): ${Object.entries(s.funnel).filter(([, v]) => typeof v === 'number').map(([k, v]) => `${esc(k)} ${v}`).join(' · ')}</p>` : ''}
+  <p class="note">${t('reasons')}: ${top.map(([k, v]) => `<span class="chip">${esc(k)} ${v}</span>`).join('') || t('none')}</p>
+  ${table('scan', [
+    ['T', 'UTC', (r) => dt(r.T)], ['canonical', S.lang === 'ko' ? '자산' : 'Asset', (r) => `<b>${esc(r.canonical)}</b>`],
+    ['pair', S.lang === 'ko' ? '롱 → 숏' : 'Long → Short', (r) => `${esc(r.long_venue)} → ${esc(r.short_venue)}`],
+    ['decision', S.lang === 'ko' ? '판정' : 'Decision', (r) => `<span class="chip ${r.decision === 'accepted' ? 'ok' : 'bad'}">${t(r.decision)}</span>`],
+    ['gap_bp_h', 'gap bp/h', (r) => num(r.gap_bp_h, 3), null, true], ['run_h', 'run h', null, null, true],
+    ['cost_usd', S.lang === 'ko' ? '4회 비용' : '4-fill cost', (r) => usd(r.cost_usd), null, true], ['exp_net_usd', S.lang === 'ko' ? '최선 보유 예상' : 'Best-hold exp.', (r) => `<span class="${cls(r.exp_net_usd)}">${usd(r.exp_net_usd)}</span>`, null, true],
+    ['best_hold_h', 'h', null, null, true],
+    ['reasons', S.lang === 'ko' ? '사유' : 'Reasons', (r) => r.reasons.map((x) => `<span class="chip">${esc(x)}</span>`).join(''), (r) => r.reasons.join(' ')],
+  ], rows, { limit: 1500 })}`;
+}
+async function lab() {
+  const L = await j(`/api/lab?${qs()}`);
+  if (!L.runs.length) return `<div class="empty">${esc(L.note || t('none'))}</div>`;
+  return `<p class="note">${t('note_lab')} ${L.from ? `${dt(L.from)} → ${dt(L.to)} UTC` : ''}</p>
+  ${table('lab', [
+    ['id', 'run', (r) => `<b>${esc(r.id)}</b>${r.experiment ? ` <span class="chip am">${t('exp')}</span>` : ''}`],
+    ['n', 'n', null, null, true], ['win_rate', t('win'), (r) => pct(r.win_rate), null, true],
+    ['net_usd', t('realized'), (r) => `<span class="${cls(r.net_usd)}">${usd(r.net_usd)}</span>`, null, true],
+    ['funding_usd', t('funding'), (r) => usd(r.funding_usd), null, true], ['funding_verified_usd', t('fverified'), (r) => usd(r.funding_verified_usd), null, true],
+    ['fees_usd', t('fees'), (r) => usd(r.fees_usd), null, true], ['slip_usd', t('slip'), (r) => usd(r.slip_usd), null, true], ['mid_move_usd', t('mid'), (r) => usd(r.mid_move_usd), null, true],
+    ['mdd_usd', 'MDD', (r) => usd(r.mdd_usd), null, true], ['held_avg_h', 'avg h', (r) => num(r.held_avg_h), null, true], ['net_per_pair_hour_usd', t('perhour'), (r) => usd(r.net_per_pair_hour_usd, 3), null, true],
+    ['recovery_never', S.lang === 'ko' ? '비용 미회수' : 'Never recovered', null, null, true], ['hedge_failed', t('hedgefail'), null, null, true], ['size_verified', S.lang === 'ko' ? '크기 검증' : 'Size verified', null, null, true],
+    ['accepted', t('accepted'), null, null, true], ['rejected', t('rejected'), null, null, true],
+  ], L.runs)}
+  <h2>${t('byexit')}</h2>${table('labexit', [['id', 'run'], ['exits', t('byexit'), (r) => r.by_exit.map((x) => `<span class="chip ${x.net_usd >= 0 ? 'ok' : 'bad'}">${esc(x.key)} ${x.n} · ${usd(x.net_usd)}</span>`).join('')]], L.runs)}`;
+}
+async function dq(d) {
+  const Q = await j('/api/dq');
+  const m = d?.metrics;
+  return `<p class="note">${t('dqnote')} ${Q.built_at ? `(${esc(Q.built_at.slice(0, 16))} UTC)` : ''}</p>
+  ${m ? `<div class="grid">${tile(t('missing'), `${m.data.marks_missing}/${m.data.marks}`, pct(m.data.missing_frac))}${tile(t('waits'), m.data.exit_waits)}${tile(t('classes'), Object.entries(m.data.funding_classes).map(([k, v]) => `${v}`).join(' / ') || '0', Object.keys(m.data.funding_classes).join(' / '))}${tile(S.lang === 'ko' ? '검증한 신호' : 'Validated signals', m.signals.validated, `${t('accepted')} ${m.signals.accepted} · ${t('rejected')} ${m.signals.rejected}`)}</div>` : ''}
+  <h2>Venues</h2>
+  ${table('dq', [
+    ['venue', 'venue', (r) => `<b>${esc(r.venue)}</b>`], ['simulable', t('simul'), (r) => (r.simulable ? '<span class="chip ok">yes</span>' : `<span class="chip bad">no</span> <span class="note">${esc(r.why.join('; '))}</span>`)],
+    ['taker_bps', t('taker'), null, null, true], ['interval_h', t('interval'), null, null, true], ['quote_share_7d', t('quote7'), (r) => `<span class="${r.quote_share_7d != null && r.quote_share_7d < 0.5 ? 'warn' : ''}">${pct(r.quote_share_7d)}</span>`, null, true],
+    ['assets_24h', 'assets 24h', null, null, true], ['latest_reading', S.lang === 'ko' ? '최신 관측' : 'Latest reading', (r) => esc(r.latest_reading?.slice(0, 16) ?? '—')],
+    ['depth_assets', t('depth'), (r) => esc((r.depth_assets || []).join(' ') || '—')], ['settled_latest', t('settled'), (r) => `<span class="warn">${esc(r.settled_latest?.slice(0, 16) ?? '—')}</span>`],
+    ['rvs', t('rvs'), (r) => (r.reading_vs_settled ? `${pct(r.reading_vs_settled.exact_share)} (n ${r.reading_vs_settled.n})` : '—'), (r) => r.reading_vs_settled?.exact_share, true],
+  ], Q.venues || [])}
+  <h2>Notes</h2><ul class="note">${(Q.notes || []).map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
+  ${m ? `<h2>${t('reasons')}</h2>${table('rr', [['k', 'reason'], ['n', 'n', null, null, true]], Object.entries(m.signals.reasons).map(([k, n]) => ({ k, n })))}` : ''}`;
+}
+
+async function loadRuns() {
+  const r = await j('/api/runs');
+  const opts = r.runs.map((x) => ({ v: `${x.kind}|${x.id}`, l: x.kind === 'forward' ? `forward (live paper)` : `replay · ${x.id}${x.experiment ? ' · ' + t('exp') : ''}` }));
+  if (!opts.length) opts.push({ v: 'forward|forward', l: 'forward (none yet)' });
+  if (!opts.some((o) => o.v === S.run)) S.run = opts.find((o) => o.v.startsWith('replay|auto'))?.v || opts[0].v;
+  $('#run').innerHTML = opts.map((o) => `<option value="${esc(o.v)}" ${o.v === S.run ? 'selected' : ''}>${esc(o.l)}</option>`).join('');
+}
+async function load() { try { S.data = await j(`/api/run?${qs()}`); S.err = null; } catch (e) { S.data = null; S.err = e.message; } }
+async function render() {
+  document.documentElement.lang = S.lang;
+  $('#lang').textContent = S.lang === 'ko' ? 'EN' : 'KO';
+  $('[data-t="paper"]').textContent = t('paper');
+  $('#q').placeholder = t('search');
+  $('#tabs').innerHTML = TABS.map((x) => `<button role="tab" aria-selected="${x === S.tab}" data-tab="${x}">${esc(t('tabs.' + x))}</button>`).join('');
+  const el = $('#main');
+  try {
+    if (S.tab === 'lab') el.innerHTML = await lab();
+    else if (S.tab === 'dq') el.innerHTML = await dq(S.data);
+    else if (S.tab === 'scanner') el.innerHTML = S.data ? await scanner() : `<div class="empty">${esc(S.err || t('noforward'))}</div>`;
+    else if (!S.data) el.innerHTML = `<div class="empty">${esc(S.err || t('noforward'))}</div>`;
+    else el.innerHTML = S.tab === 'positions' ? positions(S.data) : S.tab === 'history' ? history(S.data) : overview(S.data);
+  } catch (e) { el.innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
+}
+document.addEventListener('click', async (e) => {
+  const tb = e.target.closest('[data-tab]');
+  if (tb) { S.tab = tb.dataset.tab; location.hash = S.tab; return render(); }
+  const dc = e.target.closest('[data-dec]');
+  if (dc) { S.scanDec = dc.dataset.dec; return render(); }
+  const cl = e.target.closest('[data-close]');
+  if (cl && confirm(t('closeq'))) {
+    const r = await j('/api/close', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ trade_id: cl.dataset.close }) }).catch((x) => ({ ok: false, why: x.message }));
+    alert(r.ok ? (r.note || 'queued') : (r.why || 'failed'));
+    await load(); render();
+  }
+});
+document.addEventListener('change', async (e) => {
+  if (e.target.id === 'sh') { S.scanHours = Number(e.target.value); return render(); }
+  if (e.target.id === 'run') { S.run = e.target.value; localStorage.fcRun = S.run; await load(); return render(); }
+  if (e.target.id === 'from' || e.target.id === 'to') { await load(); return render(); }
+});
+let qt; $('#q').addEventListener('input', () => { clearTimeout(qt); qt = setTimeout(render, 150); });
+$('#lang').addEventListener('click', () => { S.lang = S.lang === 'ko' ? 'en' : 'ko'; localStorage.fcLang = S.lang; loadRuns().then(render); });
+window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (TABS.includes(h) && h !== S.tab) { S.tab = h; render(); } });
+if (!TABS.includes(S.tab)) S.tab = 'overview';
+(async () => { await loadRuns(); await load(); render(); setInterval(async () => { if (S.run.startsWith('forward') && !document.hidden) { await load(); if (S.tab !== 'lab' && S.tab !== 'dq') render(); } }, 120000); })();
+</script>
+</body>
+</html>

@@ -1,0 +1,619 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>기회 지휘실 · Opportunity Command Center</title>
+<link rel="stylesheet" href="/swan.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font-ko);font-size:var(--fs-md);line-height:var(--lh-ui)}
+a{color:var(--accent)}
+.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--border)}
+.bar{max-width:var(--content-max);margin:0 auto;padding:10px var(--gutter);display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.brand{font-weight:var(--fw-semibold);font-size:var(--fs-lg);margin-right:auto}
+.brand small{color:var(--text-dim);font-weight:var(--fw-regular);margin-left:8px}
+.btn{background:var(--surface-2);color:var(--text);border:1px solid var(--border-strong);border-radius:var(--radius-ctl);padding:6px 10px;font:inherit;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px;min-height:32px}
+.btn:hover{border-color:var(--accent)}
+.btn.on{border-color:var(--accent);color:var(--accent)}
+nav.tabs{max-width:var(--content-max);margin:0 auto;padding:0 var(--gutter) 8px;display:flex;gap:6px;overflow-x:auto;scrollbar-width:thin}
+nav.tabs a{white-space:nowrap;padding:6px 10px;border-radius:var(--radius-ctl);color:var(--text-mid);text-decoration:none;border:1px solid transparent}
+nav.tabs a.on{color:var(--text);border-color:var(--border-strong);background:var(--surface-2)}
+main{max-width:var(--content-max);margin:0 auto;padding:16px var(--gutter) 64px}
+.guard{border:1px solid rgba(var(--amber-rgb),.5);background:rgba(var(--amber-rgb),.08);color:var(--text);border-radius:var(--radius-card);padding:10px 14px;margin-bottom:16px}
+.guard b{color:var(--amber)}
+h2{font-size:var(--fs-xl);margin:24px 0 10px;letter-spacing:var(--ls-title)}
+h2:first-child{margin-top:0}
+h3{font-size:var(--fs-lg);margin:18px 0 8px}
+.dim{color:var(--text-dim)}.mid{color:var(--text-mid)}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}
+.grid.w{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-card);padding:var(--card-pad);min-width:0}
+.card .k{color:var(--text-dim);font-size:var(--fs-sm)}
+.card .v{font-size:var(--fs-2xl);font-weight:var(--fw-semibold);font-variant-numeric:tabular-nums;margin-top:4px}
+.card .s{color:var(--text-mid);font-size:var(--fs-sm);margin-top:4px}
+.pos{color:var(--gain)}.neg{color:var(--loss)}.warn{color:var(--amber)}.mute{color:var(--text-dim)}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font-size:var(--fs-xs);border:1px solid var(--border-strong);white-space:nowrap}
+.st-new{border-color:var(--cat-sky);color:var(--cat-sky)}
+.st-analyzing{border-color:var(--cat-violet);color:var(--cat-violet)}
+.st-paper_ready{border-color:var(--cat-teal);color:var(--cat-teal)}
+.st-validated{border-color:var(--gain);color:var(--gain)}
+.st-unprofitable{border-color:var(--loss);color:var(--loss)}
+.st-insufficient{border-color:var(--text-dim);color:var(--text-dim)}
+.flag{display:inline-block;font-size:var(--fs-xs);color:var(--amber);border:1px dashed rgba(var(--amber-rgb),.6);border-radius:4px;padding:0 5px;margin:1px 2px 1px 0}
+.tw{overflow-x:auto;border:1px solid var(--border);border-radius:var(--radius-card)}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:7px 10px;border-bottom:1px solid var(--border);text-align:left;vertical-align:top}
+th{color:var(--text-dim);font-weight:var(--fw-medium);font-size:var(--fs-sm);background:var(--surface);position:sticky;top:0;white-space:nowrap}
+th.sort{cursor:pointer}th.sort:hover{color:var(--text)}
+td.n,th.n{text-align:right;white-space:nowrap}
+tbody tr:hover{background:var(--surface-2)}
+tr.clk{cursor:pointer}
+.ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+input[type=search],select{background:var(--surface);color:var(--text);border:1px solid var(--border-strong);border-radius:var(--radius-ctl);padding:6px 10px;font:inherit;min-height:34px}
+input[type=search]{min-width:200px;flex:1;max-width:320px}
+.qa{display:grid;grid-template-columns:minmax(120px,200px) 1fr;gap:0;border:1px solid var(--border);border-radius:var(--radius-card);overflow:hidden}
+.qa div{padding:9px 12px;border-bottom:1px solid var(--border)}
+.qa .q{color:var(--text-dim);background:var(--surface)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:var(--fs-sm)}
+.kv span:nth-child(odd){color:var(--text-dim)}
+.err{border:1px solid var(--loss);color:var(--loss);border-radius:var(--radius-card);padding:12px}
+svg text{fill:var(--chart-tick);font-size:11px;font-family:var(--font-display)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:var(--fs-sm);color:var(--text-mid);margin-top:6px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.cards{display:none}
+.mc{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-card);padding:12px;margin-bottom:8px}
+.mc .h{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.mc .m{display:flex;gap:12px;flex-wrap:wrap;color:var(--text-mid);font-size:var(--fs-sm);margin-top:6px}
+.cmpbar{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);background:var(--surface-2);border:1px solid var(--accent);border-radius:var(--radius-card);padding:8px 12px;display:none;gap:10px;align-items:center;z-index:9;box-shadow:0 6px 24px rgba(var(--shadow-rgb),.5)}
+ul.plain{margin:6px 0;padding-left:18px}ul.plain li{margin:3px 0}
+.chk li{list-style:none;margin:6px 0}.chk{padding-left:0}
+.chk li::before{content:'';display:inline-block;width:12px;height:12px;border:1px solid var(--border-strong);border-radius:3px;margin-right:8px;vertical-align:-1px}
+.foot{color:var(--text-dim);font-size:var(--fs-sm);margin-top:28px}
+code{font-size:12px;background:var(--surface-2);padding:1px 5px;border-radius:4px;word-break:break-all}
+@media (max-width:720px){
+  .tw.rs{display:none}.cards{display:block}
+  .qa{grid-template-columns:1fr}.qa .q{border-bottom:0;padding-bottom:2px}
+  .card .v{font-size:var(--fs-xl)}
+  .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .grid.w{grid-template-columns:1fr}
+  input[type=search]{max-width:none;min-width:0;width:100%}
+  .brand small{display:none}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="bar">
+    <div class="brand"><span data-t="title">기회 지휘실</span><small data-t="sub">발견 → 분석 → 페이퍼 → 실행 판별</small></div>
+    <a class="btn" href="/terminal" data-t="back">리서치 터미널</a>
+    <button class="btn" id="lang" type="button">EN</button>
+    <button class="btn" id="reload" type="button" data-t="reload">새로고침</button>
+  </div>
+  <nav class="tabs" id="tabs"></nav>
+</header>
+<main id="app"><p class="dim">…</p></main>
+<div class="cmpbar" id="cmpbar"><span id="cmpn"></span><a class="btn on" id="cmpgo" href="#/compare" data-t="compare_go">비교</a><button class="btn" id="cmpclr" type="button" data-t="clear">비우기</button></div>
+<script>
+'use strict';
+const I = {
+  ko: { title: '기회 지휘실', sub: '발견 → 분석 → 페이퍼 → 실행 판별', back: '리서치 터미널', reload: '새로고침', compare_go: '비교', clear: '비우기',
+    tab_overview: '개요', tab_list: '기회 목록', tab_compare: '비교', tab_detectors: '탐지기', tab_paper: '페이퍼', tab_follow: '지갑 진입 따라가기', tab_strategies: '전략·가설', tab_health: '운영 상태', tab_exec: '실행 판별',
+    active: '활성 기회', tracked: '추적 중 (7일)', validated: '검증된 전략', scan_T: '데이터 시각', scan_at: '스캔 시각', lag: '데이터 지연', retired: '거래 중단', state: '상태',
+    by_status: '상태별', by_type: '종류별', top_ready: '페이퍼 검증 가능 상위', top_an: '분석 중 상위', none: '없음',
+    search: '코인·거래소 검색', all_status: '모든 상태', all_type: '모든 종류', only_active: '활성만', incl_inactive: '비활성 포함',
+    c_coin: '코인', c_type: '종류', c_status: '상태', c_venues: '거래소', c_gap: '괴리', c_cost: '비용', c_net: '순', c_d1: '1h 지연 평균', c_win: '승률', c_ep: '사례', c_grade: '품질', c_first: '최초', c_last: '최신', c_why: '판정 사유', c_cap: '용량',
+    sel: '선택', rows: '건', q: '질문', answer: '답',
+    a_cause: '경제적·구조적 원인', a_entry: '진입 가능했나', a_net: '비용 후 순수익', a_frequency: '빈도', a_normalize: '정상화 시간', a_losses: '손실 사례', a_delay: '지연 민감도', a_trust: '데이터 신뢰도', a_strategy: '맞는 전략', a_why_not: '지금 거래하지 않는 이유',
+    instruments: '거래 상품', metrics: '지표', quality: '데이터 품질', history: '과거 30일 재현', delay: '진입 지연별 결과', halves: '앞·뒤 절반', losses: '손실 사례', trail: '스캔별 순 괴리 추이', ptrades: '이 기회의 페이퍼 거래', popen: '보유 중 페이퍼',
+    capacity: '용량', capital: '필요 자본', fillp: '체결 확률', unmeasured: '측정 안 됨', strategy: '전략', verdict: '리서치 판정',
+    det_src: '원천', det_rule: '규칙', det_cand: '후보', det_rec: '기록', det_sus: '의심 제외', det_nd: '현재 데이터로 탐지 불가',
+    p_fwd: '실시간 (forward)', p_rep: '과거 재현 (replay)', p_curve: '종류별 누적 페이퍼 손익 (bp, 원금 대비)', p_trades: '최근 거래', p_skip: '건너뛴 신호', p_open: '보유 중',
+    s_map: '기회 종류 → 전략', s_hyp: '새 가설 (재현 대기)', inst: '관측',
+    h_sources: '원천별 갱신', h_scans: '최근 스캔', h_dup: '같은 시각 중복 스캔', alive: '프로세스 생존', healthy: '데이터 정상', h_store: '저장소', h_watch: '감시 (텔레그램은 바뀔 때만)', w_check: '검사', w_detail: '내용', w_since: '이 상태 시작', w_streak: '스캔 연속 실패',
+    x_title: '실행 판별 (계획만, 주문 없음)', x_note: '아래 기회는 화면상 순수익이 양수여도 실거래 근거가 아닙니다. 체결 확률은 측정하지 않았고 데이터는 1시간 단위입니다.', x_check: '실거래 전 확인 목록 (계획)',
+    x1: '같은 전략으로 forward 페이퍼 30건 이상, 사례 10건 이상, 신뢰구간 하단 > 0', x2: '리서치 판정이 기각이 아님 (OOS 통과)', x3: '분 단위 호가로 체결 확률·슬리피지 측정', x4: '거래소별 위험 한도·최대 손실·킬 스위치 문서화', x5: '운영자 명시 승인 (키 사용·자산 이동은 그 뒤에만)',
+    cmp_empty: '목록에서 최대 4개를 선택하세요.', remove: '빼기', err: '불러오기 실패', empty_scan: '스캔 결과 없음', mean: '평균', median: '중앙값', worst: '최악', best: '최고', sum: '합계', ci: '95% 신뢰구간', n: '건수', trades: '거래', episodes: '사례', older: '앞 절반', recent: '뒤 절반', h_ago: '시간 전', median_h: '중앙 정상화', max_h: '최대',
+    est_fund: '펀딩 추정치 포함', delegated: '다른 엔진 결과 위임' },
+  en: { title: 'Opportunity Command Center', sub: 'discover → analyze → paper → execution check', back: 'Research terminal', reload: 'Reload', compare_go: 'Compare', clear: 'Clear',
+    tab_overview: 'Overview', tab_list: 'Opportunities', tab_compare: 'Compare', tab_detectors: 'Detectors', tab_paper: 'Paper', tab_follow: 'Follow wallet entries', tab_strategies: 'Strategies', tab_health: 'Ops health', tab_exec: 'Execution check',
+    active: 'Active', tracked: 'Tracked (7d)', validated: 'Validated strategies', scan_T: 'Data hour', scan_at: 'Scanned', lag: 'Data lag', retired: 'Retired', state: 'State',
+    by_status: 'By status', by_type: 'By type', top_ready: 'Top paper verifiable', top_an: 'Top analyzing', none: 'None',
+    search: 'Search coin or venue', all_status: 'All statuses', all_type: 'All types', only_active: 'Active only', incl_inactive: 'Include inactive',
+    c_coin: 'Coin', c_type: 'Type', c_status: 'Status', c_venues: 'Venues', c_gap: 'Gap', c_cost: 'Cost', c_net: 'Net', c_d1: '1h delay mean', c_win: 'Win', c_ep: 'Episodes', c_grade: 'Grade', c_first: 'First', c_last: 'Last', c_why: 'Why', c_cap: 'Capacity',
+    sel: 'Pick', rows: 'rows', q: 'Question', answer: 'Answer',
+    a_cause: 'Cause', a_entry: 'Was entry possible', a_net: 'Net after costs', a_frequency: 'Frequency', a_normalize: 'Normalization time', a_losses: 'Loss cases', a_delay: 'Delay sensitivity', a_trust: 'Data trust', a_strategy: 'Matching strategy', a_why_not: 'Why not trade now',
+    instruments: 'Instruments', metrics: 'Metrics', quality: 'Data quality', history: '30d replay', delay: 'Result by entry delay', halves: 'Older vs recent half', losses: 'Loss cases', trail: 'Net gap per scan', ptrades: 'Paper trades for this opportunity', popen: 'Open paper',
+    capacity: 'Capacity', capital: 'Capital needed', fillp: 'Fill probability', unmeasured: 'not measured', strategy: 'Strategy', verdict: 'Research verdict',
+    det_src: 'Source', det_rule: 'Rule', det_cand: 'Candidates', det_rec: 'Recorded', det_sus: 'Suspect excluded', det_nd: 'Not detectable with current data',
+    p_fwd: 'Live (forward)', p_rep: 'Historical replay', p_curve: 'Cumulative paper P&L by type (bp of notional)', p_trades: 'Recent trades', p_skip: 'Skipped signals', p_open: 'Open',
+    s_map: 'Opportunity type → strategy', s_hyp: 'New hypotheses (queued for replay)', inst: 'seen',
+    h_sources: 'Source freshness', h_scans: 'Recent scans', h_dup: 'Duplicate scans of one hour', alive: 'Process alive', healthy: 'Data healthy', h_store: 'Store', h_watch: 'Watch (Telegram on change only)', w_check: 'Check', w_detail: 'Detail', w_since: 'Since', w_streak: 'scan fail streak',
+    x_title: 'Execution check (plan only, no orders)', x_note: 'A positive on screen net here is not a reason to trade. Fill probability is not measured and data is hourly.', x_check: 'Pre live checklist (plan)',
+    x1: 'Same strategy: 30+ forward paper trades, 10+ episodes, CI low > 0', x2: 'Research verdict not rejected (passes OOS)', x3: 'Measure fill probability and slippage on minute books', x4: 'Document per venue risk limits, max loss and kill switch', x5: 'Explicit approval from owner (keys and fund moves only after)',
+    cmp_empty: 'Pick up to 4 in the list.', remove: 'Remove', err: 'Load failed', empty_scan: 'No scan yet', mean: 'Mean', median: 'Median', worst: 'Worst', best: 'Best', sum: 'Sum', ci: '95% CI', n: 'n', trades: 'Trades', episodes: 'Episodes', older: 'Older half', recent: 'Recent half', h_ago: 'h ago', median_h: 'Median to normal', max_h: 'Max',
+    est_fund: 'includes estimated funding', delegated: 'delegated to another engine' },
+};
+let lang = localStorage.getItem('fct.lang') === 'en' ? 'en' : 'ko';
+const t = (k) => I[lang][k] ?? I.ko[k] ?? k;
+const L = (o) => (o == null ? '' : typeof o === 'string' ? o : o[lang] ?? o.ko ?? '');
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const num = (v, d = 1) => (v == null || !isFinite(v) ? '·' : Number(v).toLocaleString('en-US', { maximumFractionDigits: d, minimumFractionDigits: 0 }));
+const bp = (v) => (v == null || !isFinite(v) ? '<span class="dim">·</span>' : `<span class="${v > 0 ? 'pos' : v < 0 ? 'neg' : ''}">${num(v, 1)}bp</span>`);
+const pct = (v) => (v == null || !isFinite(v) ? '·' : `${Math.round(v * 100)}%`);
+const usd = (v) => (v == null || !isFinite(v) ? '·' : '$' + (v >= 1e6 ? num(v / 1e6, 1) + 'M' : v >= 1e3 ? num(v / 1e3, 1) + 'k' : num(v, 0)));
+const tm = (v) => { if (v == null) return '·'; const d = new Date(v); if (isNaN(d)) return '·'; return d.toLocaleString(lang === 'ko' ? 'ko-KR' : 'en-GB', { timeZone: 'Asia/Seoul', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }) + (lang === 'ko' ? '' : ' KST'); };
+const ago = (v) => { const d = new Date(v); return isNaN(d) ? '' : `${num((Date.now() - d) / 36e5, 1)}${t('h_ago')}`; };
+
+let OV = null;
+const typeL = (ty) => L(OV?.labels?.type?.[ty]) || ty;
+const statusL = (s) => L(OV?.labels?.status?.[s]) || s;
+const reasonL = (k) => L(OV?.labels?.reason?.[k]) || k;
+const pill = (s) => `<span class="pill st-${esc(s)}">${esc(statusL(s))}</span>`;
+const flags = (fs) => (fs || []).map((f) => `<span class="flag">${esc(f)}</span>`).join('');
+
+async function api(p) {
+  const r = await fetch('/api/opps/' + p, { cache: 'no-store' });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || r.status);
+  return j;
+}
+
+// compare selection persists in the browser
+let CMP = (() => { try { return JSON.parse(localStorage.getItem('fct.cmp') || '[]').slice(0, 4); } catch { return []; } })();
+function saveCmp() { localStorage.setItem('fct.cmp', JSON.stringify(CMP)); paintCmp(); }
+function paintCmp() {
+  const b = document.getElementById('cmpbar');
+  b.style.display = CMP.length && !location.hash.startsWith('#/compare') ? 'flex' : 'none';
+  document.getElementById('cmpn').textContent = `${CMP.length}/4`;
+}
+function toggleCmp(id, on) { CMP = CMP.filter((x) => x !== id); if (on) { if (CMP.length >= 4) CMP.shift(); CMP.push(id); } saveCmp(); }
+
+// small SVG helpers: line chart of [[x, y]] series; zero line drawn when the range crosses 0
+const PAL = ['var(--cat-sky)', 'var(--cat-orange)', 'var(--cat-teal)', 'var(--cat-violet)', 'var(--cat-lime)', 'var(--cat-lavender)', 'var(--cat-blue)'];
+function lineChart(series, { h = 220, fmtX = (x) => tm(x).slice(0, 5), unit = 'bp' } = {}) {
+  const pts = series.flatMap((s) => s.data);
+  if (!pts.length) return `<p class="dim">${t('none')}</p>`;
+  const W = 760, H = h, P = { l: 56, r: 12, t: 10, b: 24 };
+  let x0 = Math.min(...pts.map((p) => p[0])), x1 = Math.max(...pts.map((p) => p[0]));
+  let y0 = Math.min(0, ...pts.map((p) => p[1])), y1 = Math.max(0, ...pts.map((p) => p[1]));
+  if (x0 === x1) { x0 -= 1; x1 += 1; } if (y0 === y1) { y0 -= 1; y1 += 1; }
+  const X = (x) => P.l + ((x - x0) / (x1 - x0)) * (W - P.l - P.r), Y = (y) => P.t + (1 - (y - y0) / (y1 - y0)) * (H - P.t - P.b);
+  const ticks = [y0, (y0 + y1) / 2, y1];
+  let g = ticks.map((v) => `<line x1="${P.l}" x2="${W - P.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--chart-grid)"/><text x="${P.l - 6}" y="${Y(v) + 4}" text-anchor="end">${num(v, 0)}${unit}</text>`).join('');
+  g += `<line x1="${P.l}" x2="${W - P.r}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--chart-axis)" stroke-dasharray="3 3"/>`;
+  g += `<text x="${P.l}" y="${H - 6}">${esc(fmtX(x0))}</text><text x="${W - P.r}" y="${H - 6}" text-anchor="end">${esc(fmtX(x1))}</text>`;
+  const lines = series.map((s, i) => { const d = s.data.map((p, j) => `${j ? 'L' : 'M'}${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join(''); return `<path d="${d}" fill="none" stroke="${s.color || PAL[i % PAL.length]}" stroke-width="1.75"/>${s.data.length === 1 ? `<circle cx="${X(s.data[0][0])}" cy="${Y(s.data[0][1])}" r="3" fill="${s.color || PAL[i % PAL.length]}"/>` : ''}`; }).join('');
+  const leg = series.length > 1 || series[0]?.name ? `<div class="legend">${series.map((s, i) => `<span><i style="background:${s.color || PAL[i % PAL.length]}"></i>${esc(s.name || '')}</span>`).join('')}</div>` : '';
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="chart" style="display:block;max-height:${h + 40}px">${g}${lines}</svg>${leg}`;
+}
+function barRow(items) { // [{label, v}] horizontal bars around zero
+  const m = Math.max(1, ...items.map((i) => Math.abs(i.v ?? 0)));
+  return `<div style="display:grid;grid-template-columns:auto 1fr auto;gap:6px 10px;align-items:center;font-size:var(--fs-sm)">${items.map((i) => { const w = Math.abs(i.v ?? 0) / m * 50; const neg = (i.v ?? 0) < 0; return `<span class="dim">${esc(i.label)}</span><div style="position:relative;height:12px;background:var(--surface-2);border-radius:3px"><div style="position:absolute;top:0;bottom:0;${neg ? `right:50%` : `left:50%`};width:${w}%;background:${neg ? 'var(--loss)' : 'var(--gain)'};border-radius:2px"></div><div style="position:absolute;left:50%;top:-2px;bottom:-2px;border-left:1px solid var(--chart-axis)"></div></div><span>${bp(i.v)}</span>`; }).join('')}</div>`;
+}
+const statsCard = (title, s) => `<div class="card"><div class="k">${esc(title)}</div>${s && s.n ? `<div class="v">${bp(s.mean)}</div><div class="kv" style="margin-top:8px"><span>${t('n')}</span><span>${num(s.n, 0)}</span><span>${t('median')}</span><span>${bp(s.median)}</span><span>${t('c_win')}</span><span>${pct(s.win)}</span><span>${t('worst')}</span><span>${bp(s.worst)}</span><span>${t('best')}</span><span>${bp(s.best)}</span>${s.ci ? `<span>${t('ci')}</span><span>${bp(s.ci[0])} ~ ${bp(s.ci[1])}</span>` : ''}${s.episodes != null ? `<span>${t('episodes')}</span><span>${num(s.episodes, 0)}</span>` : ''}</div>` : `<div class="v dim">·</div><div class="s">${t('none')}</div>`}</div>`;
+
+// real order gate: probability weighted EV after costs and capital opportunity cost, per bucket
+const evSection = (ev, real) => {
+  if (!ev?.rows?.length) return '';
+  const vL = { go: L({ ko: '실주문 후보', en: 'Live candidate' }), watch: L({ ko: '지켜봄', en: 'Watch' }), no: L({ ko: '안 함', en: 'No' }) };
+  const vC = { go: 'pos', watch: 'warn', no: 'dim' };
+  const tierL = (x) => x === 'clean' ? L({ ko: '주문 가능', en: 'executable' }) : L({ ko: '제약 있음', en: 'flagged' });
+  const bandL = (b) => b === 'unknown' ? L({ ko: '신호 강도 미기록', en: 'edge not recorded' }) : b === 'lt0' ? '< 0bp' : `≥ ${b.slice(2)}bp`;
+  const prob = (x) => x == null ? '·' : `${Math.round(x * 100)}%`;
+  const why = (w) => esc(L(ev.reasons?.[w] || { ko: w, en: w }));
+  const r = ev.rules || {};
+  const rows = ev.rows.filter((x) => x.replay?.n || x.forward?.n);
+  return `<h2>${esc(L({ ko: '실주문 판정: 확률 기대값', en: 'Live order gate: probability weighted EV' }))}</h2>
+  <p class="dim">${esc(L({ ko: `거래 1건 기대값 = 승률 × 평균 이익 − 패율 × 평균 손실 (비용 포함), 여기서 자본 기회비용(연 ${Math.round((r.hurdle_apy ?? 0.05) * 100)}% 가정)을 뺍니다. 과거 재현 ${r.replay_min_n}건 이상에서 양수일 확률 ${Math.round((r.replay_min_p ?? 0.95) * 100)}% 이상, 실시간 페이퍼 ${r.fwd_min_n}건 이상에서 ${Math.round((r.fwd_min_p ?? 0.8) * 100)}% 이상, 주문 가능한 묶음일 때만 실주문 후보가 됩니다. 실제 주문은 그 뒤에도 운영자 승인 전에는 나가지 않습니다.`, en: `EV per trade = win rate × avg win − loss rate × avg loss (after costs), minus the capital opportunity cost (${Math.round((r.hurdle_apy ?? 0.05) * 100)}% a year, assumed). A bucket becomes a live candidate only when replay (${r.replay_min_n}+ trades) beats that with ${Math.round((r.replay_min_p ?? 0.95) * 100)}% probability, forward paper (${r.fwd_min_n}+) with ${Math.round((r.fwd_min_p ?? 0.8) * 100)}%, and it is executable. No order leaves before owner approves.` }))}</p>
+  <div class="grid"><div class="card"><div class="k">${esc(L({ ko: '실주문 후보 묶음', en: 'Live candidate buckets' }))}</div><div class="v ${ev.go?.length ? 'pos' : ''}">${num(ev.go?.length || 0, 0)}</div><div class="s">${esc(L({ ko: '지금 들어가도 되는 묶음', en: 'buckets cleared to enter' }))}</div></div>
+  ${real ? `<div class="card"><div class="k">${esc(L({ ko: 'Bybit 실거래 페이퍼', en: 'Bybit executable paper' }))}</div><div class="v">${num(real.open?.length || 0, 0)} · ${num(real.closed || 0, 0)}</div><div class="s">${esc(L({ ko: `보유 · 청산. 실제 호가, 차입 이자, 정산 펀딩${real.seed ? `. 과거 재구성 ${real.seed.n}건` : ''}`, en: `open · closed. Live touch, borrow interest, settled funding${real.seed ? `. Reconstructed history ${real.seed.n}` : ''}` }))}</div></div>` : ''}</div>
+  <div class="tw"><table><thead><tr><th>${esc(L({ ko: '묶음', en: 'Bucket' }))}</th><th>${esc(L({ ko: '판정', en: 'Verdict' }))}</th><th class="n">${esc(L({ ko: '재현 건수', en: 'Replay n' }))}</th><th class="n">${t('c_win')}</th><th class="n">${esc(L({ ko: '평균 이익', en: 'Avg win' }))}</th><th class="n">${esc(L({ ko: '평균 손실', en: 'Avg loss' }))}</th><th class="n">${esc(L({ ko: '기회비용 뺀 기대값', en: 'EV after hurdle' }))}</th><th class="n">${esc(L({ ko: '양수 확률', en: 'P(EV > 0)' }))}</th><th class="n">${esc(L({ ko: '실시간 건수·기대값', en: 'Forward n · EV' }))}</th><th>${t('c_why')}</th></tr></thead><tbody>
+  ${rows.map((x) => `<tr><td><b>${esc(typeL(x.type))}</b> <span class="dim">${esc(tierL(x.tier))} · ${esc(bandL(x.band))}</span></td><td class="${vC[x.verdict]}">${esc(vL[x.verdict])}</td><td class="n">${num(x.replay.n || 0, 0)}</td><td class="n">${prob(x.replay.p_win)}</td><td class="n">${bp(x.replay.avg_win)}</td><td class="n">${bp(x.replay.avg_loss)}</td><td class="n">${bp(x.replay.excess_bps)}</td><td class="n">${prob(x.replay.p_beats_hurdle)}</td><td class="n">${num(x.forward.n || 0, 0)} · ${bp(x.forward.excess_bps)}</td><td class="dim">${(x.why || []).map(why).join(' · ')}</td></tr>`).join('')}
+  </tbody></table></div>`;
+};
+
+// continuous discovery: finer buckets searched daily on the older 2/3 of replay time, confirmed on the newer 1/3,
+// then tracked forward from the moment they were found
+// candidate pool: near misses kept across days with a live evidence weight (lib/fcopp/discover.mjs pool)
+const poolBlock = (d, keyL, why, prob) => {
+  const p = d.pool || [];
+  if (!p.length) return `<p class="dim">${esc(L({ ko: `후보 풀: 아직 비어 있음 (다음 매일 탐색에서 t ${d.rules?.pool_min_t ?? 1} 이상 · 초과 양수인 묶음부터 쌓임)`, en: 'Candidate pool: empty until the next daily search' }))}</p>`;
+  const stL = { early: L({ ko: '조기', en: 'early' }), build: L({ ko: '쌓는 중', en: 'building' }), watch: L({ ko: '관찰', en: 'watch' }) };
+  const row = (x) => `<tr class="${x.status === 'stale' ? 'dim' : ''}"><td>${keyL(x.key)}</td><td class="n">${num(x.seen, 0)} · ${num(x.streak, 0)}</td><td>${tm(x.first_at)}</td><td class="n">${num(x.disc?.n || 0, 0)} · ${bp(x.disc?.excess_bps)} · t ${num(x.disc?.t, 2)}</td><td class="n">${num(x.forward?.n || 0, 0)} · ${bp(x.forward?.shrunk_bps)}</td><td class="n">${prob(x.forward?.p)}</td><td class="n ${x.forward?.weight > 0 ? 'pos' : ''}">${num(x.forward?.weight ?? 0, 2)}</td><td>${esc(x.status === 'stale' ? L({ ko: '오래 안 보임', en: 'stale' }) : stL[x.forward?.stage] || '·')}</td><td class="dim">${(x.why || []).map(why).join(' · ')}</td></tr>`;
+  return `<h3>${esc(L({ ko: `후보 풀 ${d.pool_n}개 (통과 전 묶음 누적, 지우지 않음)`, en: `Candidate pool ${d.pool_n} (near misses, never deleted)` }))}</h3>
+  <p class="dim">${esc(L({ ko: '실시간 가중치 = 최근 거래에 더 큰 무게(반감기 7일), 0 쪽으로 당긴 평균의 양수 확률. 가중치는 화면 표시와 순서에만 쓰고 주문하지 않습니다.', en: 'Live weight = recency weighted, shrunk P(edge > 0). Display and ranking only, no orders.' }))}</p>
+  <div class="tw"><table><thead><tr><th>${esc(L({ ko: '묶음', en: 'Bucket' }))}</th><th class="n">${esc(L({ ko: '본 날·연속', en: 'Seen · streak' }))}</th><th>${esc(L({ ko: '처음', en: 'First' }))}</th><th class="n">${esc(L({ ko: '탐색 건수·초과·t', en: 'Disc n · excess · t' }))}</th><th class="n">${esc(L({ ko: '실시간 건수·당긴 평균', en: 'Fwd n · shrunk' }))}</th><th class="n">P</th><th class="n">${esc(L({ ko: '가중치', en: 'Weight' }))}</th><th>${esc(L({ ko: '단계', en: 'Stage' }))}</th><th>${t('c_why')}</th></tr></thead><tbody>${p.map(row).join('')}</tbody></table></div>`;
+};
+
+const discoverSection = (d) => {
+  if (!d?.ready) return '';
+  const r = d.rules || {}, s = d.search || {};
+  const sL = { found: L({ ko: '발견, 실시간 추적 중', en: 'Found, tracking forward' }), candidate: L({ ko: '실주문 후보', en: 'Live candidate' }), retired: L({ ko: '탈락', en: 'Retired' }) };
+  const sC = { found: 'warn', candidate: 'pos', retired: 'dim' };
+  const why = (w) => esc(L(d.reasons?.[w] || { ko: w, en: w }));
+  const prob = (x) => x == null ? '·' : `${Math.round(x * 100)}%`;
+  const live = (d.items || []).filter((x) => x.status !== 'retired');
+  const keyL = (k) => esc(k.split('|').map((p, i) => i === 0 ? typeL(p) : p).join(' · '));
+  const itemRow = (x) => `<tr><td><b>${keyL(x.key)}</b></td><td class="${sC[x.status]}">${esc(sL[x.status] || x.status)}</td><td>${tm(x.found_at)}</td><td class="n">${num(x.disc?.n || 0, 0)} · ${bp(x.disc?.excess_bps)}</td><td class="n">${num(x.disc?.t, 2)}</td><td class="n">${num(x.conf?.n || 0, 0)} · ${bp(x.conf?.excess_bps)}</td><td class="n">${num(x.forward?.n || 0, 0)} / ${num(r.fwd_min_n, 0)} · ${bp(x.forward?.excess_bps)}</td><td class="n">${prob(x.forward?.p_beats_hurdle)}</td><td class="dim">${x.why ? why(x.why) : ''}</td></tr>`;
+  const topRow = (x) => `<tr><td>${keyL(x.key)}</td><td class="n">${num(x.disc.n, 0)} · ${bp(x.disc.excess_bps)}</td><td class="n">${num(x.disc.t, 2)}</td><td class="n">${bp(x.disc.excess_wo_top_bps)}</td><td class="n">${num(x.conf?.n || 0, 0)} · ${prob(x.conf?.p_beats_hurdle)}</td><td class="${x.pass ? 'pos' : 'dim'}">${x.pass ? esc(L({ ko: '통과', en: 'pass' })) : (x.why || []).map(why).join(' · ')}</td></tr>`;
+  return `<h2>${esc(L({ ko: '계속 찾기: 새 기회 묶음', en: 'Continuous discovery: new buckets' }))}</h2>
+  <p class="dim">${esc(L({ ko: `매일 과거 재현을 최신 시각까지 늘린 뒤, 종류 × 등급 × 신호 강도를 거래소 · 방향 · 시간대(최대 ${r.max_dims}개)로 더 잘게 나눕니다. 오래된 2/3 구간에서 ${r.disc_min_n}건 이상, 다중 검정 기준 t ${num(s.z_bar, 2)} 이상, 가장 많이 번 코인 하나를 빼도 양수여야 하고, 손대지 않은 최근 1/3 구간에서 ${r.conf_min_n}건 이상 · 양수 확률 ${Math.round((r.conf_min_p ?? 0.9) * 100)}% 이상이어야 발견입니다. 발견 뒤 실시간 페이퍼 ${r.fwd_min_n}건에서 ${Math.round((r.fwd_go_p ?? 0.8) * 100)}% 이상이면 실주문 후보, ${Math.round((r.fwd_fail_p ?? 0.5) * 100)}% 미만이면 탈락. 기준은 고정이며 결과를 보고 바꾸지 않습니다.`, en: `Daily: roll the replay forward, split type × tier × edge band by venue · side · session (up to ${r.max_dims}). Found = ${r.disc_min_n}+ trades on the older 2/3 with t above the multiple testing bar ${num(s.z_bar, 2)} and positive without its best coin, then ${r.conf_min_n}+ trades on the untouched newer 1/3 with P ≥ ${Math.round((r.conf_min_p ?? 0.9) * 100)}%. Then ${r.fwd_min_n} forward paper trades decide candidate or retired. Bars are fixed.` }))}</p>
+  <div class="grid"><div class="card"><div class="k">${esc(L({ ko: '추적 중 묶음', en: 'Tracked buckets' }))}</div><div class="v ${live.length ? 'warn' : ''}">${num(live.length, 0)}</div><div class="s">${esc(L({ ko: `시험한 묶음 ${s.tested ?? 0}개 중 오늘 통과 ${s.passing ?? 0}`, en: `${s.passing ?? 0} of ${s.tested ?? 0} tested pass today` }))}</div></div>
+  <div class="card"><div class="k">${esc(L({ ko: '마지막 탐색', en: 'Last search' }))}</div><div class="v" style="font-size:var(--fs-xl)">${ago(d.ran_at)}</div><div class="s">${esc(L({ ko: '재현 끝', en: 'replay to' }))} ${tm(d.replay_range?.to)} · ${esc(L({ ko: '확인 구간 시작', en: 'confirm from' }))} ${tm(s.split_T)}</div></div></div>
+  ${(d.items || []).length ? `<div class="tw"><table><thead><tr><th>${esc(L({ ko: '묶음', en: 'Bucket' }))}</th><th>${esc(L({ ko: '상태', en: 'Status' }))}</th><th>${esc(L({ ko: '발견', en: 'Found' }))}</th><th class="n">${esc(L({ ko: '탐색 건수·초과', en: 'Disc n · excess' }))}</th><th class="n">t</th><th class="n">${esc(L({ ko: '확인 건수·초과', en: 'Conf n · excess' }))}</th><th class="n">${esc(L({ ko: '실시간 건수·초과', en: 'Forward n · excess' }))}</th><th class="n">${esc(L({ ko: '양수 확률', en: 'P' }))}</th><th>${t('c_why')}</th></tr></thead><tbody>${d.items.map(itemRow).join('')}</tbody></table></div>` : ''}
+  ${poolBlock(d, keyL, why, prob)}
+  <details><summary class="dim">${esc(L({ ko: '오늘 시험한 묶음 상위', en: 'Top tested buckets today' }))}</summary><div class="tw"><table><thead><tr><th>${esc(L({ ko: '묶음', en: 'Bucket' }))}</th><th class="n">${esc(L({ ko: '탐색 건수·초과', en: 'Disc n · excess' }))}</th><th class="n">t</th><th class="n">${esc(L({ ko: '최고 코인 뺀 초과', en: 'w/o best coin' }))}</th><th class="n">${esc(L({ ko: '확인 건수·P', en: 'Conf n · P' }))}</th><th>${t('c_why')}</th></tr></thead><tbody>${(d.top || []).map(topRow).join('')}</tbody></table></div></details>`;
+};
+
+// capital placement: which venue, chain and token, from the target buckets' tied up capital. Plan only.
+const placementSection = (p) => {
+  if (!p?.ready) return '';
+  const usd = (x) => x == null ? '·' : `$${num(x, 0)}`;
+  const routeL = { direct: L({ ko: '허브에서 바로', en: 'direct from hub' }), bridge_first: L({ ko: '브리지 먼저', en: 'bridge first' }), cex_deposit_page: L({ ko: '거래소 입금 화면', en: 'exchange deposit page' }), withdraw: L({ ko: '출금', en: 'withdraw' }) };
+  const basisL = { docs: L({ ko: '공식 문서', en: 'official docs' }), book: L({ ko: '장부 종목', en: 'book symbols' }), unverified: L({ ko: '확인 필요', en: 'unverified' }) };
+  const budgetL = p.budget_basis === 'default_assumed' ? L({ ko: '기본값 가정, placement.json 에 budget_usd 로 바꿈', en: 'default, assumed; set budget_usd in placement.json' }) : L({ ko: '설정값', en: 'configured' });
+  const cap = p.capacity || {};
+  const vRow = (x) => `<tr><td><b>${esc(x.venue)}</b></td><td>${esc(x.chain)}</td><td><b>${esc(x.asset)}</b></td><td class="n">${usd(x.target_usd)}</td><td class="n">${usd(x.need_usd)} · ${Math.round((x.filled || 0) * 100)}%</td><td class="n">${num(x.trades_day, 1)}</td><td class="n">${usd(x.p95_usd)} · ${usd(x.peak_usd)}</td><td class="n">$${num(x.excess_usd_day, 2)}</td><td class="dim">${esc((x.from || []).join(', ') || '·')}</td><td class="dim">${x.source ? `<a href="${esc(x.source)}" target="_blank" rel="noopener">${esc(basisL[x.basis] || x.basis)}</a>` : esc(basisL[x.basis] || x.basis)}${x.checked_on ? ` ${esc(x.checked_on)}` : ''}</td></tr>`;
+  const mRow = (m) => `<tr><td>${esc(m.dir === 'deposit' ? L({ ko: '입금', en: 'deposit' }) : L({ ko: '출금', en: 'withdraw' }))}</td><td>${esc(m.from)} → ${esc(m.to)}</td><td class="n">${usd(m.usd)}</td><td>${esc(routeL[m.route] || m.route)}</td><td class="dim">${esc(m.check_on_device?.chain || '')} · ${esc(m.check_on_device?.token || '')}${m.check_on_device?.token_address ? ` <code>${esc(m.check_on_device.token_address)}</code>` : ''}</td><td class="dim">${esc(m.note || '')}</td></tr>`;
+  return `<h2>${esc(L({ ko: '자금 배치: 어느 체인에 어떤 토큰', en: 'Capital placement: which chain, which token' }))}</h2>
+  <p class="dim">${esc(L({ ko: `실주문 근거가 있는 묶음(계속 찾기의 발견·후보, 또는 기대값 판정 과거 기준 통과)의 주문 가능 거래만 다리로 나눠, 거래소마다 동시에 묶이는 돈의 시간별 ${Math.round((p.rules?.pctl ?? 0.95) * 100)}번째 백분위 × ${p.rules?.buffer ?? 1.5} 을 필요액으로 잡습니다. 예산이 모자라면 필요액 1달러당 하루 기대 초과 이익이 큰 곳부터 채우고, 나머지는 허브 체인에 대기합니다. 계획과 페이퍼 적용만 하며, 실제 이동은 하드웨어 지갑 수동 서명입니다.`, en: `Only executable trades in buckets with evidence (discovery found or candidate, or the EV gate replay bar) count. Need per venue = hourly ${Math.round((p.rules?.pctl ?? 0.95) * 100)}th percentile of tied up capital × ${p.rules?.buffer ?? 1.5}. A short budget fills venues by expected excess per dollar; the rest waits on the hub chain. Plan and paper apply only; real moves are signed by hand on the hardware wallet.` }))}</p>
+  <div class="grid"><div class="card"><div class="k">${esc(L({ ko: '허브 체인 · 토큰', en: 'Hub chain · token' }))}</div><div class="v" style="font-size:var(--fs-xl)">${esc(p.hub)} · ${esc(p.hub_asset)}</div><div class="s">${esc(L({ ko: '가장 많은 금액을 바로 입금할 수 있는 체인', en: 'chain that reaches the most target dollars directly' }))}</div></div>
+  <div class="card"><div class="k">${esc(L({ ko: '예산 · 배치 · 대기', en: 'Budget · placed · idle' }))}</div><div class="v" style="font-size:var(--fs-xl)">${usd(p.budget_usd)} · ${usd(p.placed_usd)} · ${usd(p.idle_usd)}</div><div class="s">${esc(budgetL)}</div></div>
+  <div class="card"><div class="k">${esc(L({ ko: '하루 기대 초과 이익 (추정)', en: 'Expected excess a day (estimate)' }))}</div><div class="v">$${num(p.excess_usd_day, 2)}</div><div class="s">${esc(L({ ko: `과거 재현 ${num(p.replay_days, 0)}일 평균, 기회비용 뺀 값. 대기 자금 몫 하루 $${num(p.idle_usd_day, 2)}`, en: `replay ${num(p.replay_days, 0)} day average after hurdle. Idle part $${num(p.idle_usd_day, 2)} a day` }))}</div></div>
+  <div class="card"><div class="k">${esc(L({ ko: '페이퍼 적용 뒤 놓친 기회', en: 'Missed since paper apply' }))}</div><div class="v ${cap.missed ? 'warn' : ''}">${cap.applied ? `${num(cap.missed, 0)} / ${num(cap.trades, 0)}` : '·'}</div><div class="s">${esc(cap.applied ? L({ ko: `${tm(cap.applied_at)} 적용, 잡은 초과 $${num(cap.captured_excess_usd, 2)}`, en: `applied ${tm(cap.applied_at)}, captured $${num(cap.captured_excess_usd, 2)}` }) : L({ ko: '아직 적용 안 함: run.mjs place --apply', en: 'not applied: run.mjs place --apply' }))}</div></div></div>
+  ${p.venues?.length ? `<div class="tw"><table><thead><tr><th>${esc(L({ ko: '거래소', en: 'Venue' }))}</th><th>${esc(L({ ko: '체인', en: 'Chain' }))}</th><th>${esc(L({ ko: '토큰', en: 'Token' }))}</th><th class="n">${esc(L({ ko: '목표', en: 'Target' }))}</th><th class="n">${esc(L({ ko: '필요액 · 채움', en: 'Need · filled' }))}</th><th class="n">${esc(L({ ko: '하루 거래', en: 'Trades/day' }))}</th><th class="n">${esc(L({ ko: '95% · 최대 묶임', en: 'p95 · peak tied' }))}</th><th class="n">${esc(L({ ko: '하루 초과', en: 'Excess/day' }))}</th><th>${esc(L({ ko: '바로 입금되는 체인', en: 'Direct from' }))}</th><th>${esc(L({ ko: '근거', en: 'Basis' }))}</th></tr></thead><tbody>${p.venues.map(vRow).join('')}</tbody></table></div>` : `<p class="dim">${esc(L({ ko: '근거 있는 묶음이 없어 전부 허브 체인에 대기합니다.', en: 'No bucket with evidence; everything waits on the hub chain.' }))}</p>`}
+  ${p.moves?.length ? `<details><summary class="dim">${esc(L({ ko: `이동 목록 ${p.moves.length}건 (하드웨어 지갑에서 체인·토큰 주소·금액 상한 대조)`, en: `${p.moves.length} moves (check chain, token address and cap on the device)` }))}</summary><div class="tw"><table><thead><tr><th></th><th>${esc(L({ ko: '경로', en: 'Path' }))}</th><th class="n">${esc(L({ ko: '금액', en: 'Amount' }))}</th><th>${esc(L({ ko: '방식', en: 'Route' }))}</th><th>${esc(L({ ko: '기기에서 대조', en: 'Check on device' }))}</th><th></th></tr></thead><tbody>${p.moves.map(mRow).join('')}</tbody></table></div></details>` : ''}`;
+};
+
+const deskSection = (d) => {
+  if (!d) return '';
+  const usd = (x) => x == null ? '·' : `${x < 0 ? '-' : ''}$${num(Math.abs(x), 2)}`;
+  const live = d.live || {};
+  const miss = (live.missing || []).map((m) => `<li>${esc(L(m))}</li>`).join('');
+  if (!d.ready) return `<h2>${esc(L({ ko: '모의 자동거래 데스크', en: 'Simulated auto trading desk' }))}</h2><p class="dim">${esc(L(d.note))}</p>`;
+  const sideL = (s) => s === 'buy' ? L({ ko: '매수', en: 'buy' }) : s === 'sell' ? L({ ko: '매도', en: 'sell' }) : s === 'close' ? L({ ko: '정리', en: 'close' }) : esc(s);
+  const legs = (ls) => (ls || []).map((l) => `${esc(l.venue)} ${sideL(l.side)}${l.notional ? ` $${num(l.notional, 0)}` : ''}${l.px != null ? ` @${num(l.px, 4)}` : ''}`).join(' / ');
+  const kindL = { open: L({ ko: '진입', en: 'open' }), close: L({ ko: '청산', en: 'close' }), skip: L({ ko: '건너뜀', en: 'skip' }) };
+  const fRow = (e) => `<tr><td class="dim">${tm(e.at)}</td><td><b>${esc(kindL[e.kind] || e.kind)}</b></td><td>${esc(e.c)}</td><td>${legs(e.legs)}${e.short ? esc(e.short.map((s) => `${s.venue} ${L({ ko: '여유', en: 'free' })} $${s.free} < $${s.need}`).join(', ')) : ''}</td><td class="n">${e.kind === 'close' ? usd(e.pnl_usd) : e.edge_bps != null ? bp(e.edge_bps) : ''}</td></tr>`;
+  const pRow = (p) => `<tr><td><b>${esc(p.c)}</b></td><td>${esc(p.type)}</td><td>${legs(p.legs)}</td><td class="dim">${ago(p.opened_at)}</td><td class="n">${bp(p.unreal_bps)}</td><td class="n">${usd(p.unreal_usd)}</td></tr>`;
+  const aRow = (a) => `<tr><td><b>${esc(a.venue)}</b></td><td>${esc(a.chain)} · ${esc(a.asset)}</td><td class="n">${usd(a.deposit)}</td><td class="n">${usd(a.realized)}</td><td class="n">${usd(a.used)}</td><td class="n">${usd(a.free)}</td></tr>`;
+  const eq = d.equity || {};
+  return `<h2>${esc(L({ ko: '모의 자동거래 데스크 (페이퍼)', en: 'Simulated auto trading desk (paper)' }))}</h2>
+  <p class="dim">${esc(L({ ko: '매 정각 스캔 뒤, 실주문 근거가 있는 묶음의 새 페이퍼 거래만 거래소 계좌(자금 배치 페이퍼 적용 금액)에서 다리별 증거금을 잡아 진입하고, 페이퍼 짝이 닫히면 같이 청산합니다. 여유 잔고가 모자라면 건너뜁니다. 주문·키·서명 경로는 없습니다.', en: 'After every hourly scan the desk takes only new paper trades in buckets with live evidence, reserves leg margin on the venue accounts from the paper placement, and closes when the paper twin closes. No order, key or signature path.' }))}</p>
+  <div class="grid"><div class="card"><div class="k">${esc(L({ ko: '평가액', en: 'Equity' }))}</div><div class="v">${usd(eq.equity)}</div><div class="s">${esc(L({ ko: `${tm(d.started_at)} 시작`, en: `since ${tm(d.started_at)}` }))}</div></div>
+  <div class="card"><div class="k">${esc(L({ ko: '실현 · 미실현', en: 'Realized · open' }))}</div><div class="v">${usd(d.realized_usd)} · ${usd(eq.unreal)}</div><div class="s">${esc(L({ ko: `청산 ${d.closed}건, 이긴 ${d.wins}건`, en: `${d.closed} closed, ${d.wins} won` }))}</div></div>
+  <div class="card"><div class="k">${esc(L({ ko: '보유 · 건너뜀', en: 'Open · skipped' }))}</div><div class="v">${num(eq.open, 0)} · ${num(d.skipped?.no_balance || 0, 0)}</div><div class="s">${esc(L({ ko: `시작 전 포지션 ${d.skipped?.before_start || 0}건은 늦게 잡지 않음`, en: `${d.skipped?.before_start || 0} pre start positions not taken late` }))}</div></div>
+  <div class="card"><div class="k">${esc(L({ ko: '실거래 전환', en: 'Going live' }))}</div><div class="v warn">${esc(L({ ko: '불가', en: 'not ready' }))}</div><div class="s"><ul style="margin:0;padding-left:1.1em">${miss}</ul></div></div></div>
+  ${d.accounts?.length ? `<div class="tw"><table><thead><tr><th>${esc(L({ ko: '계좌', en: 'Account' }))}</th><th>${esc(L({ ko: '체인 · 토큰', en: 'Chain · token' }))}</th><th class="n">${esc(L({ ko: '입금', en: 'Deposit' }))}</th><th class="n">${esc(L({ ko: '실현', en: 'Realized' }))}</th><th class="n">${esc(L({ ko: '증거금 사용', en: 'Margin used' }))}</th><th class="n">${esc(L({ ko: '여유', en: 'Free' }))}</th></tr></thead><tbody>${d.accounts.map(aRow).join('')}</tbody></table></div>` : ''}
+  ${d.positions?.length ? `<div class="tw"><table><thead><tr><th>${esc(L({ ko: '보유', en: 'Open' }))}</th><th></th><th>${esc(L({ ko: '다리', en: 'Legs' }))}</th><th></th><th class="n">bp</th><th class="n">$</th></tr></thead><tbody>${d.positions.map(pRow).join('')}</tbody></table></div>` : ''}
+  ${d.feed?.length ? `<div class="tw"><table><thead><tr><th>${esc(L({ ko: '시각', en: 'Time' }))}</th><th></th><th></th><th>${esc(L({ ko: '체결 (모의)', en: 'Fills (simulated)' }))}</th><th class="n"></th></tr></thead><tbody>${d.feed.map(fRow).join('')}</tbody></table></div>` : `<p class="dim">${esc(L({ ko: '아직 체결 없음: 근거 묶음의 새 페이퍼 거래가 열리면 여기에 진입이 찍힙니다.', en: 'No fills yet: an entry shows here when a new paper trade opens in an evidence bucket.' }))}</p>`}`;
+};
+
+const pointsSection = (p) => {
+  if (!p) return '';
+  const usd = (x) => x == null ? '·' : `${x < 0 ? '-' : ''}$${num(Math.abs(x), 2)}`;
+  const stL = { active: L({ ko: '진행 중', en: 'active' }), ended: L({ ko: '종료', en: 'ended' }), unverified: L({ ko: '확인 필요', en: 'unverified' }), none: L({ ko: '프로그램 없음', en: 'no program' }) };
+  const prog = (x) => `<tr><td><b>${esc(x.name)}</b></td><td class="${x.status === 'active' ? 'pos' : x.status === 'ended' ? 'neg' : 'dim'}">${esc(stL[x.status] || x.status)}</td><td class="dim">${esc([x.drop, x.ends, x.hedge_boost ? `hedge ${x.hedge_boost}x` : '', x.note].filter(Boolean).join(' · '))}</td><td>${x.source ? `<a href="${esc(x.source)}" target="_blank" rel="noopener">${esc(L({ ko: '원문', en: 'source' }))}</a>` : '·'} <span class="dim">${esc(x.checked_on)}</span></td></tr>`;
+  const progs = p.programs?.length ? `<div class="tw"><table><thead><tr><th>${esc(L({ ko: '프로그램', en: 'Program' }))}</th><th>${esc(L({ ko: '상태', en: 'Status' }))}</th><th>${esc(L({ ko: '조건', en: 'Terms' }))}</th><th></th></tr></thead><tbody>${p.programs.map(prog).join('')}</tbody></table></div>` : '';
+  const head = `<h2>${esc(L({ ko: '포인트 농사 (페이퍼): OI 유지로 쌓기', en: 'Points farm (paper): accrue by holding OI' }))}</h2>
+  <p class="dim">${esc(L({ ko: 'Lighter Robinhood Chain 은 보유 포지션·거래량·수수료로 포인트를 주고, 주차별 지정 방향(W13·W14 는 RH 롱 / Core 숏)으로 헤지하면 2.5배입니다. 페이퍼 장부가 매 정각 가장 싼 부스트 헤지를 들고 펀딩·스프레드·OI 시간을 쌓습니다. 포인트의 달러 가치는 공개된 적이 없어 환산하지 않고, 부스트 OI 1,000달러시간당 비용으로만 봅니다.', en: 'Lighter on Robinhood Chain pays points for positions, volume and fees, 2.5x for the weekly hedge (W13/W14: RH long / Core short). The paper book holds the cheapest boosted hedge every hour and counts funding, spread and OI hours. Points have no published USD value, so the cost is shown per 1,000 boosted OI dollar hours.' }))}</p>`;
+  if (!p.ready) return `${head}<p class="dim">${esc(L(p.note))}</p>${progs}`;
+  const s = p.summary || {}, pos = p.pos, b = p.boost;
+  const rRow = (r) => `<tr${pos?.sym === r.sym ? ' style="font-weight:600"' : ''}><td>${esc(r.sym)}${r.ok ? '' : ` <span class="dim">${esc(r.flags.join(','))}</span>`}</td><td class="n">${num(r.carry_7d_bph, 4)}</td><td class="n">${num(r.carry_now_bph, 4)}</td><td class="n">${num(r.rt_cost_bps, 2)}bp</td><td class="n">${usd(r.carry_day_usd)}</td><td class="n">${usd(r.horizon_usd)}</td></tr>`;
+  const dRow = (v) => `<tr><td><b>${esc(v.venue)}</b></td><td>${esc(v.program || '·')}</td><td class="${v.status === 'active' ? 'pos' : 'dim'}">${esc(stL[v.status] || v.status)}</td><td class="n">$${num(v.volume_usd, 0)}</td><td class="n">$${num(v.open_oi_usd, 0)}</td></tr>`;
+  return `${head}
+  <div class="grid"><div class="card"><div class="k">${esc(L({ ko: '지금 들고 있는 헤지', en: 'Hedge held now' }))}</div><div class="v" style="font-size:var(--fs-xl)">${pos ? `${esc(pos.sym)} RH ${pos.rh === 'long' ? L({ ko: '롱', en: 'long' }) : L({ ko: '숏', en: 'short' })} / Core ${pos.core === 'long' ? L({ ko: '롱', en: 'long' }) : L({ ko: '숏', en: 'short' })}` : '·'}</div><div class="s">${pos ? esc(L({ ko: `다리당 $${num(pos.notional, 0)}, ${num(pos.hours, 1)}시간째, 레버리지 ${p.cfg.leverage}배 청산 거리 약 ${p.liq_pct}%`, en: `$${num(pos.notional, 0)} a leg, ${num(pos.hours, 1)}h, ${p.cfg.leverage}x, liquidation about ${p.liq_pct}% away` })) : ''}</div></div>
+  <div class="card"><div class="k">${esc(L({ ko: '부스트', en: 'Boost' }))}</div><div class="v">${b ? `${b.mult}x` : '1x'}</div><div class="s">${esc(b ? L({ ko: `${b.week}, ${tm(b.until)} 까지. 다음 주 방향은 발표 뒤 손으로 갱신`, en: `${b.week} until ${tm(b.until)}; next week set by hand after the announcement` }) : L({ ko: '공개된 주차 규칙 없음: 부스트 없이 보유', en: 'no published week rule: held without boost' }))}</div></div>
+  <div class="card"><div class="k">${esc(L({ ko: '누적 부스트 OI · 거래량', en: 'Boosted OI · volume' }))}</div><div class="v">${num(s.boosted_oi_usd_h, 0)} $h</div><div class="s">${esc(L({ ko: `${num(s.hours, 1)}시간, 거래량 $${num(s.volume_usd, 0)}, 교체 ${s.rotations}번, 공백 ${s.gaps}번`, en: `${num(s.hours, 1)}h, volume $${num(s.volume_usd, 0)}, ${s.rotations} rotations, ${s.gaps} gaps` }))}</div></div>
+  <div class="card"><div class="k">${esc(L({ ko: '순비용 (펀딩 + 스프레드)', en: 'Net cost (funding + spread)' }))}</div><div class="v ${s.net_usd < 0 ? 'warn' : ''}">${usd(-s.net_usd)}</div><div class="s">${esc(L({ ko: `펀딩 ${usd(s.funding_usd)}, 스프레드 ${usd(s.spread_usd)}. 부스트 1,000 $h 당 ${s.cost_per_k_boosted_h == null ? '·' : usd(s.cost_per_k_boosted_h)}`, en: `funding ${usd(s.funding_usd)}, spread ${usd(s.spread_usd)}; per 1,000 boosted $h ${s.cost_per_k_boosted_h == null ? '·' : usd(s.cost_per_k_boosted_h)}` }))}${p.cfg.assumed ? esc(L({ ko: '. 예산·레버리지는 기본값 가정 (points.json 의 budget_usd·leverage 로 바꿈)', en: '. Budget and leverage assumed (set in points.json)' })) : ''}</div></div></div>
+  ${p.top?.length ? `<div class="tw"><table><thead><tr><th>${esc(L({ ko: '종목 (RH·Core 둘 다 상장)', en: 'Symbol (on RH and Core)' }))}</th><th class="n">${esc(L({ ko: '7일 캐리 bp/h', en: '7d carry bp/h' }))}</th><th class="n">${esc(L({ ko: '지금 bp/h', en: 'now bp/h' }))}</th><th class="n">${esc(L({ ko: '왕복 스프레드', en: 'Round trip spread' }))}</th><th class="n">${esc(L({ ko: '하루 펀딩', en: 'Funding a day' }))}</th><th class="n">${esc(L({ ko: '72시간 순', en: '72h net' }))}</th></tr></thead><tbody>${p.top.map(rRow).join('')}</tbody></table></div>` : ''}
+  ${p.desk_venues?.length ? `<div class="tw"><table><thead><tr><th>${esc(L({ ko: '데스크가 쓴 거래소', en: 'Desk venues' }))}</th><th>${esc(L({ ko: '프로그램', en: 'Program' }))}</th><th></th><th class="n">${esc(L({ ko: '거래량', en: 'Volume' }))}</th><th class="n">${esc(L({ ko: '보유 OI', en: 'Open OI' }))}</th></tr></thead><tbody>${p.desk_venues.map(dRow).join('')}</tbody></table></div>` : ''}
+  <details><summary class="dim">${esc(L({ ko: '포인트 프로그램 현황', en: 'Point programs' }))}</summary>${progs}</details>
+  <p class="dim">${esc(L({ ko: '확인할 것: Robinhood Chain 접속·입금 가능 여부, 두 다리는 증거금이 따로라 한쪽만 청산될 수 있음, 실제 진입은 운영자 가 직접.', en: 'Check: Robinhood Chain access and deposits; the two legs are margined separately so one can be liquidated alone; real entries are done by owner.' }))}</p>`;
+};
+
+// ── screens
+const V = {};
+V.overview = async () => {
+  const o = OV;
+  if (o.empty) return `<div class="err">${esc(L(o.note))}</div>`;
+  const h = o.health || {};
+  const cs = o.counts.by_status, ct = o.counts.by_type;
+  const stCls = h.state === 'healthy' ? 'pos' : h.state === 'degraded' ? 'warn' : 'neg';
+  const row = (r) => `<tr class="clk" data-href="#/item/${encodeURIComponent(r.id)}"><td><b>${esc(r.c)}</b> <span class="dim">${esc(typeL(r.type))}</span></td><td>${esc(r.venues)}</td><td class="n">${bp(r.net_bps)}</td><td class="n">${bp(r.d1_mean)}</td><td class="n">${num(r.episodes, 0)}</td><td>${(r.why || []).map((w) => esc(reasonL(w))).join(' · ')}</td></tr>`;
+  const tbl = (rows) => rows?.length ? `<div class="tw"><table><thead><tr><th>${t('c_coin')}</th><th>${t('c_venues')}</th><th class="n">${t('c_net')}</th><th class="n">${t('c_d1')}</th><th class="n">${t('c_ep')}</th><th>${t('c_why')}</th></tr></thead><tbody>${rows.map(row).join('')}</tbody></table></div>` : `<p class="dim">${t('none')}</p>`;
+  return `<div class="grid">
+    <div class="card"><div class="k">${t('validated')}</div><div class="v ${o.validated_strategies ? 'pos' : ''}">${num(o.validated_strategies, 0)}</div><div class="s">${esc(L({ ko: '페이퍼 기준 + OOS 통과', en: 'paper bar + OOS pass' }))}</div></div>
+    <div class="card"><div class="k">${t('active')}</div><div class="v">${num(o.total_active, 0)}</div><div class="s">${t('tracked')} ${num(o.total_tracked, 0)}</div></div>
+    <div class="card"><div class="k">${t('state')}</div><div class="v ${stCls}" style="font-size:var(--fs-xl)">${esc(h.state || '·')}</div><div class="s">${(h.bad_sources || []).map((b) => esc(b.source)).join(', ') || '·'}</div></div>
+    <div class="card"><div class="k">${t('scan_T')}</div><div class="v" style="font-size:var(--fs-xl)">${tm(o.T)}</div><div class="s">${t('lag')} ${num(h.data_lag_h, 1)}h · ${t('scan_at')} ${ago(o.at)}</div></div>
+  </div>
+  ${evSection(o.ev, o.real)}
+  ${discoverSection(o.discover)}
+  ${placementSection(o.placement)}
+  ${deskSection(o.desk)}
+  ${pointsSection(o.points)}
+  <h2>${t('by_status')}</h2>
+  <div class="grid">${o.statuses.map((s) => `<a class="card" style="text-decoration:none;color:inherit" href="#/list?status=${s}"><div class="k">${pill(s)}</div><div class="v">${num(cs[s], 0)}</div></a>`).join('')}</div>
+  <h2>${t('by_type')}</h2>
+  <div class="grid">${o.types.map((ty) => `<a class="card" style="text-decoration:none;color:inherit" href="#/list?type=${ty}"><div class="k">${esc(typeL(ty))}</div><div class="v">${num(ct[ty], 0)}</div><div class="s">${o.paper?.[ty]?.n ? `${t('trades')} ${num(o.paper[ty].n, 0)} · ${t('mean')} ${bp(o.paper[ty].mean)}` : '·'}</div></a>`).join('')}</div>
+  <h2>${t('top_ready')}</h2>${tbl(o.top?.paper_ready)}
+  <h2>${t('top_an')}</h2>${tbl(o.top?.analyzing)}`;
+};
+
+let LQ = { sort: 'net_bps', dir: 'desc' };
+V.list = async (params) => {
+  const q = new URLSearchParams(params);
+  LQ = { ...LQ, ...Object.fromEntries(q) };
+  const qs = new URLSearchParams({ sort: LQ.sort, dir: LQ.dir, active: LQ.active ?? '1', limit: '500' });
+  if (LQ.status) qs.set('status', LQ.status); if (LQ.type) qs.set('type', LQ.type); if (LQ.q) qs.set('q', LQ.q);
+  const d = await api('list?' + qs);
+  const head = [['c', 'c_coin'], ['type', 'c_type'], ['status', 'c_status'], ['venues', 'c_venues'], ['gap_bps', 'c_gap', 1], ['cost', 'c_cost'], ['net_bps', 'c_net', 1], ['d1_mean', 'c_d1', 1], ['win', 'c_win'], ['episodes', 'c_ep', 1], ['grade', 'c_grade'], ['last_seen', 'c_last', 1], ['why', 'c_why']];
+  const th = head.map(([k, l, s]) => `<th class="${s ? 'sort ' : ''}${['gap_bps', 'cost', 'net_bps', 'd1_mean', 'win', 'episodes'].includes(k) ? 'n' : ''}" ${s ? `data-sort="${k}"` : ''}>${t(l)}${LQ.sort === k ? (LQ.dir === 'asc' ? ' ↑' : ' ↓') : ''}</th>`).join('');
+  const tr = d.rows.map((r) => `<tr class="clk" data-href="#/item/${encodeURIComponent(r.id)}"><td><input type="checkbox" data-cmp="${esc(r.id)}" ${CMP.includes(r.id) ? 'checked' : ''} aria-label="${t('sel')}"> <b>${esc(r.c)}</b></td><td>${esc(typeL(r.type))}</td><td>${pill(r.status)}${r.active ? '' : ' <span class="dim">off</span>'}</td><td>${esc(r.venues)}</td><td class="n">${bp(r.gap_bps)}</td><td class="n">${bp(r.cost_bps)}</td><td class="n">${bp(r.net_bps)}</td><td class="n">${bp(r.d1_mean)}</td><td class="n">${pct(r.d1_win)}</td><td class="n">${num(r.episodes, 0)}</td><td>${esc(r.grade)}${flags(r.flags)}</td><td>${tm(r.last_seen)}</td><td>${(r.why || []).map((w) => esc(reasonL(w))).join(' · ')}</td></tr>`).join('');
+  const cards = d.rows.map((r) => `<div class="mc"><div class="h"><a href="#/item/${encodeURIComponent(r.id)}"><b>${esc(r.c)}</b> ${esc(typeL(r.type))}</a>${pill(r.status)}</div><div class="m"><span>${esc(r.venues)}</span><span>${t('c_net')} ${bp(r.net_bps)}</span><span>${t('c_d1')} ${bp(r.d1_mean)}</span><span>${t('c_ep')} ${num(r.episodes, 0)}</span></div><div class="m"><label><input type="checkbox" data-cmp="${esc(r.id)}" ${CMP.includes(r.id) ? 'checked' : ''}> ${t('sel')}</label><span>${(r.why || []).map((w) => esc(reasonL(w))).join(' · ')}</span></div></div>`).join('');
+  return `<div class="ctl">
+    <input type="search" id="lq" placeholder="${t('search')}" value="${esc(LQ.q || '')}" maxlength="60">
+    <select id="lst"><option value="">${t('all_status')}</option>${OV.statuses.map((s) => `<option value="${s}" ${LQ.status === s ? 'selected' : ''}>${esc(statusL(s))}</option>`).join('')}</select>
+    <select id="lty"><option value="">${t('all_type')}</option>${OV.types.map((s) => `<option value="${s}" ${LQ.type === s ? 'selected' : ''}>${esc(typeL(s))}</option>`).join('')}</select>
+    <select id="lact"><option value="1">${t('only_active')}</option><option value="0" ${LQ.active === '0' ? 'selected' : ''}>${t('incl_inactive')}</option></select>
+    <span class="dim">${num(d.total, 0)} ${t('rows')}</span></div>
+  <div class="tw rs"><table><thead><tr>${th}</tr></thead><tbody>${tr}</tbody></table></div>
+  <div class="cards">${cards}</div>`;
+};
+
+const AKEYS = ['cause', 'entry', 'net', 'frequency', 'normalize', 'losses', 'delay', 'trust', 'strategy', 'why_not'];
+V.item = async (id) => {
+  const o = await api('item?id=' + encodeURIComponent(id));
+  const h = o.history || {};
+  const inst = (o.instruments || []).map((i) => `<tr><td>${esc(i.venue)}</td><td>${esc(i.sym)}</td><td>${esc(i.kind)}</td><td class="${i.side === 'long' ? 'pos' : i.side === 'short' ? 'neg' : ''}">${esc(i.side)}</td><td class="n">${num(i.px, 6)}</td></tr>`).join('');
+  const met = Object.entries(o.metrics || {}).map(([k, v]) => `<span>${esc(k)}</span><span>${typeof v === 'number' ? num(v, 4) : esc(typeof v === 'object' ? JSON.stringify(v) : v)}</span>`).join('');
+  const bd = h.by_delay ? Object.entries(h.by_delay).map(([k, s]) => ({ label: `+${k}h (n ${s?.n ?? 0})`, v: s?.mean })) : [];
+  const trail = (o.trail || []).filter((x) => x.net != null).map((x) => [x.T, x.net]);
+  const tr = (o.paper_trades || []).slice(-30).reverse().map((p) => `<tr><td>${esc(p.mode)}</td><td>${tm(p.entry_T)}</td><td>${tm(p.exit_T)}</td><td class="n">${num(p.held_h, 0)}h</td><td class="n">${bp(p.mark_bps)}</td><td class="n">${bp(p.funding_bps)}</td><td class="n">${bp(p.cost_bps)}</td><td class="n">${bp(p.pnl_bps)}</td><td>${esc(p.reason)}${p.funding_estimated ? ` <span class="flag">${t('est_fund')}</span>` : ''}</td></tr>`).join('');
+  return `<p><a href="#/list">← ${t('tab_list')}</a></p>
+  <h2>${esc(o.c)} <span class="mid" style="font-weight:400">${esc(typeL(o.type))}</span> ${pill(o.status)} <label style="font-size:var(--fs-sm);font-weight:400"><input type="checkbox" data-cmp="${esc(o.id)}" ${CMP.includes(o.id) ? 'checked' : ''}> ${t('sel')}</label></h2>
+  <p class="dim"><code>${esc(o.id)}</code> · ${esc(o.src)} · ${t('c_first')} ${tm(o.first_seen)} · ${t('c_last')} ${tm(o.last_seen)} · ${num(o.scans, 0)} scans</p>
+  <div class="grid">
+    <div class="card"><div class="k">${t('c_gap')}</div><div class="v">${bp(o.gap_bps)}</div></div>
+    <div class="card"><div class="k">${t('c_cost')}</div><div class="v">${bp(o.cost_bps)}</div></div>
+    <div class="card"><div class="k">${t('c_net')}</div><div class="v">${bp(o.net_bps)}</div><div class="s">${esc(L({ ko: '화면상 값, 실행 근거 아님', en: 'on screen only, not an execution signal' }))}</div></div>
+    <div class="card"><div class="k">${t('c_d1')}</div><div class="v">${bp(h.by_delay?.[1]?.mean)}</div><div class="s">${t('c_win')} ${pct(h.by_delay?.[1]?.win)} · ${t('ci')} ${h.ci_d1 ? `${num(h.ci_d1[0])} ~ ${num(h.ci_d1[1])}bp` : '·'}</div></div>
+  </div>
+  <h3>${t('c_why')}</h3><ul class="plain">${(o.why_text || []).map((w) => `<li>${esc(L(w))}</li>`).join('') || `<li class="dim">${t('none')}</li>`}</ul>
+  <h3>${esc(L({ ko: '10가지 질문', en: '10 questions' }))}</h3>
+  <div class="qa">${AKEYS.map((k) => `<div class="q">${t('a_' + k)}</div><div>${esc(L(o.answers?.[k])) || '<span class="dim">·</span>'}</div>`).join('')}</div>
+  <div class="grid w" style="margin-top:16px">
+    <div class="card"><div class="k">${t('instruments')}</div><div class="tw" style="border:0;margin-top:6px"><table><tbody>${inst}</tbody></table></div></div>
+    <div class="card"><div class="k">${t('metrics')}</div><div class="kv" style="margin-top:6px">${met}</div></div>
+    <div class="card"><div class="k">${t('quality')}</div><div class="kv" style="margin-top:6px"><span>grade</span><span>${esc(o.quality?.grade)}</span><span>fresh</span><span>${o.quality?.fresh ? 'yes' : '<span class="neg">no</span>'}</span><span>age</span><span>${num(o.quality?.age_h, 1)}h</span></div><div style="margin-top:6px">${flags(o.quality?.flags)}</div></div>
+    <div class="card"><div class="k">${t('strategy')}</div><div class="kv" style="margin-top:6px"><span>id</span><span>${esc(o.strategy?.id)}</span><span>${t('verdict')}</span><span>${esc(o.verdict?.status || o.strategy?.verdict || '·')}</span></div><p class="s">${esc(L(o.verdict?.reason))}</p></div>
+    <div class="card"><div class="k">${t('capacity')} · ${t('capital')} · ${t('fillp')}</div><div class="kv" style="margin-top:6px"><span>${t('capacity')}</span><span>${usd(o.capacity?.usd)} <span class="dim">${esc(o.capacity?.basis)}</span></span><span>${t('capital')}</span><span>${usd(o.capital?.usd)} <span class="dim">${esc(o.capital?.assumption)}</span></span><span>${t('fillp')}</span><span>${o.fill_probability?.value == null ? `<span class="warn">${t('unmeasured')}</span>` : pct(o.fill_probability.value)} <span class="dim">${esc(o.fill_probability?.basis)}</span></span></div>${o.capacity?.note ? `<p class="s">${esc(L(o.capacity.note))}</p>` : ''}</div>
+  </div>
+  <h3>${t('history')}</h3>
+  ${h.error || h.reason ? `<p class="warn">${esc(L(h.error || h.reason))}</p>` : ''}${h.delegated ? `<p class="dim">${t('delegated')}: ${esc(typeof h.delegated === 'string' ? h.delegated : JSON.stringify(h.delegated))}</p>` : ''}
+  <div class="grid w">
+    <div class="card"><div class="k">${t('delay')}</div><div style="margin-top:8px">${bd.length ? barRow(bd) : `<span class="dim">${t('none')}</span>`}</div><div class="kv" style="margin-top:10px"><span>${t('episodes')}</span><span>${num(h.episodes, 0)} (${num(h.completed, 0)} done)</span><span>/week</span><span>${num(h.per_week, 1)}</span><span>${t('median_h')}</span><span>${h.normalize_h ? `${num(h.normalize_h.median, 0)}h · ${t('max_h')} ${num(h.normalize_h.max, 0)}h (n ${num(h.normalize_h.n, 0)})` : '·'}</span>${h.rule ? `<span>rule</span><span>${esc(L(h.rule))}</span>` : ''}</div></div>
+    <div class="card"><div class="k">${t('halves')}</div><div style="margin-top:8px">${h.halves ? barRow([{ label: t('older'), v: h.halves.older?.mean ?? h.halves.older }, { label: t('recent'), v: h.halves.recent?.mean ?? h.halves.recent }]) : `<span class="dim">${t('none')}</span>`}</div>
+      <div class="k" style="margin-top:12px">${t('losses')}</div><ul class="plain">${(h.losses || []).slice(0, 5).map((l) => `<li>${tm(l.start)} ${bp(l.pnl)} <span class="dim">${esc(L(l.why))}</span></li>`).join('') || `<li class="dim">${t('none')}</li>`}</ul></div>
+  </div>
+  <h3>${t('trail')}</h3><div class="card">${lineChart([{ data: trail }], { h: 160 })}</div>
+  <h3>${t('ptrades')} <span class="dim">(${num((o.paper_trades || []).length, 0)})</span></h3>
+  ${tr ? `<div class="tw"><table><thead><tr><th>mode</th><th>entry</th><th>exit</th><th class="n">held</th><th class="n">mark</th><th class="n">funding</th><th class="n">cost</th><th class="n">pnl</th><th>reason</th></tr></thead><tbody>${tr}</tbody></table></div>` : `<p class="dim">${t('none')}</p>`}
+  ${(o.paper_open || []).length ? `<h3>${t('popen')}</h3><ul class="plain">${o.paper_open.map((p) => `<li>${tm(p.entry_T)} → ${p.last ? `${tm(p.last.T)} ${bp(p.last.mark)}` : '·'}</li>`).join('')}</ul>` : ''}`;
+};
+
+V.compare = async (qp) => {
+  const qi = new URLSearchParams(qp || '').get('ids');
+  if (qi) { CMP = qi.split(',').filter(Boolean).slice(0, 4); saveCmp(); }
+  if (!CMP.length) return `<p class="dim">${t('cmp_empty')}</p>`;
+  const d = await api('compare?ids=' + CMP.map(encodeURIComponent).join(','));
+  const its = d.items;
+  const rows = [
+    [t('c_type'), (o) => esc(typeL(o.type))], [t('c_status'), (o) => pill(o.status)], [t('c_venues'), (o) => esc((o.instruments || []).map((i) => `${i.side}:${i.venue}`).join(' / '))],
+    [t('c_gap'), (o) => bp(o.gap_bps)], [t('c_cost'), (o) => bp(o.cost_bps)], [t('c_net'), (o) => bp(o.net_bps)],
+    ['+0h', (o) => bp(o.history?.by_delay?.[0]?.mean)], ['+1h', (o) => bp(o.history?.by_delay?.[1]?.mean)], ['+2h', (o) => bp(o.history?.by_delay?.[2]?.mean)],
+    [t('c_win') + ' +1h', (o) => pct(o.history?.by_delay?.[1]?.win)], [t('c_ep'), (o) => num(o.history?.episodes, 0)], [t('median_h'), (o) => (o.history?.normalize_h ? num(o.history.normalize_h.median, 0) + 'h' : '·')],
+    [t('c_grade'), (o) => esc(o.quality?.grade) + flags(o.quality?.flags)], [t('capacity'), (o) => usd(o.capacity?.usd)], [t('capital'), (o) => usd(o.capital?.usd)],
+    [t('strategy'), (o) => esc(o.strategy?.id)], [t('verdict'), (o) => esc(o.verdict?.status || '·')], [t('c_why'), (o) => (o.why_text || []).map((w) => esc(L(w))).join('<br>')],
+    [t('a_why_not'), (o) => esc(L(o.answers?.why_not))],
+  ];
+  return `<div class="tw"><table><thead><tr><th></th>${its.map((o) => `<th><a href="#/item/${encodeURIComponent(o.id)}">${esc(o.c)}</a> <button class="btn" data-uncmp="${esc(o.id)}" type="button" style="min-height:24px;padding:2px 6px">${t('remove')}</button></th>`).join('')}</tr></thead><tbody>${rows.map(([l, f]) => `<tr><td class="dim">${l}</td>${its.map((o) => `<td>${f(o)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+};
+
+V.detectors = async () => {
+  const D = OV.detectors || {};
+  return `<div class="grid w">${Object.entries(D).map(([k, d]) => `<div class="card"><div class="k">${esc(OV.labels?.type?.[k] ? typeL(k) : k)}</div>${d.not_detectable ? `<div class="v warn" style="font-size:var(--fs-lg)">${t('det_nd')}</div><p class="s">${esc(L(d.reason))}</p>` : `<div class="v">${num(d.recorded, 0)} <span class="dim" style="font-size:var(--fs-md)">/ ${num(d.candidates, 0)} ${t('det_cand')}</span></div><div class="kv" style="margin-top:8px"><span>${t('det_src')}</span><span>${esc(d.source)}</span><span>${t('det_rule')}</span><span><code>${esc(d.rule)}</code></span>${d.suspect_count ? `<span>${t('det_sus')}</span><span>${num(d.suspect_count, 0)}: ${esc((d.suspect_excluded || []).join(', '))}</span>` : ''}</div>`}</div>`).join('')}</div>
+  <p class="foot">rules: <code>${esc(JSON.stringify(OV.rules))}</code></p>`;
+};
+
+let PT = '';
+V.paper = async (qp) => {
+  const qt = new URLSearchParams(qp || '').get('type'); if (qt != null) PT = OV.types.includes(qt) ? qt : '';
+  const d = await api('paper' + (PT ? '?type=' + PT : ''));
+  const st = d.stats || {};
+  const types = Object.keys(st).filter((k) => !PT || k === PT);
+  const series = Object.entries(d.curve || {}).map(([ty, data]) => ({ name: typeL(ty), data }));
+  const sk = d.skipped || {};
+  const trs = d.trades.slice(-60).reverse().map((p) => `<tr class="clk" data-href="#/item/${encodeURIComponent(p.type + ':' + p.key)}"><td>${esc(p.mode)}</td><td>${esc(typeL(p.type))}</td><td><b>${esc(p.c)}</b> <span class="dim">${esc(p.key)}</span></td><td>${tm(p.entry_T)}</td><td>${tm(p.exit_T)}</td><td class="n">${num(p.held_h, 0)}h</td><td class="n">${bp(p.cost_bps)}</td><td class="n">${bp(p.pnl_bps)}</td><td class="n">${p.pnl_usd == null ? '·' : '$' + num(p.pnl_usd, 2)}</td><td>${esc(p.reason)}</td></tr>`).join('');
+  return `<div class="ctl"><select id="pty"><option value="">${t('all_type')}</option>${OV.types.map((s) => `<option value="${s}" ${PT === s ? 'selected' : ''}>${esc(typeL(s))}</option>`).join('')}</select><span class="dim">notional $${num(d.notional_usd, 0)} · ${t('trades')} ${num(d.total, 0)} · ${t('p_open')} ${num(d.open.length, 0)}</span></div>
+  ${types.map((ty) => `<h3>${esc(typeL(ty))}</h3><div class="grid w">${statsCard(t('p_fwd'), st[ty]?.by_mode?.forward)}${statsCard(t('p_rep'), st[ty]?.by_mode?.replay)}${statsCard(L({ ko: '합산', en: 'Combined' }), st[ty])}${st[ty]?.by_rule ? `${statsCard(L({ ko: '손절 전', en: 'Before stop' }), st[ty].by_rule.before)}${statsCard(L({ ko: '손절 50bp 이후', en: 'With 50bp stop' }), st[ty].by_rule.shock_stop50)}` : ''}</div>`).join('')}
+  <h3>${t('p_curve')}</h3><div class="card">${lineChart(series, { h: 240 })}</div>
+  <h3>${t('p_skip')}</h3><div class="kv">${Object.entries(sk).map(([m, s]) => `<span>${esc(m)}</span><span>${esc(Object.entries(s || {}).map(([k, v]) => `${k} ${v}`).join(' · ') || '0')}</span>`).join('')}</div>
+  <h3>${t('p_trades')} <span class="dim">(${t('p_rep')} ${esc(OV.replay?.range ? `${tm(OV.replay.range.from)} ~ ${tm(OV.replay.range.to)}, ${OV.replay.range.hours}h` : '·')})</span></h3>
+  <div class="tw"><table><thead><tr><th>mode</th><th>${t('c_type')}</th><th>${t('c_coin')}</th><th>entry</th><th>exit</th><th class="n">held</th><th class="n">${t('c_cost')}</th><th class="n">pnl bp</th><th class="n">pnl $</th><th>reason</th></tr></thead><tbody>${trs}</tbody></table></div>`;
+};
+
+V.strategies = async () => {
+  const so = OV.strategy_of || {}, vd = OV.verdicts || {};
+  const hy = OV.hypotheses || [];
+  return `<h3>${t('s_map')}</h3><div class="tw"><table><thead><tr><th>${t('c_type')}</th><th>${t('strategy')}</th><th>${t('verdict')}</th><th class="n">OOS</th><th class="n">OOS n</th><th>${t('c_why')}</th><th class="n">${t('trades')}</th><th class="n">${t('mean')}</th></tr></thead><tbody>${Object.entries(so).map(([ty, id]) => { const v = vd[id]; const p = OV.paper?.[ty]; return `<tr><td>${esc(typeL(ty))}</td><td><b>${esc(id)}</b><div class="dim">${esc(L(v?.title))}</div></td><td>${v ? `<span class="pill ${v.status === 'rejected' ? 'st-unprofitable' : 'st-analyzing'}">${esc(v.status)}</span>` : '<span class="dim">·</span>'}</td><td class="n">${bp(v?.oos_bps)}</td><td class="n">${num(v?.oos_n, 0)}</td><td>${esc(L(v?.reason))}</td><td class="n">${num(p?.n, 0)}</td><td class="n">${bp(p?.mean)}</td></tr>`; }).join('')}</tbody></table></div>
+  <h3>${t('s_hyp')} <span class="dim">(${hy.length})</span></h3>
+  ${hy.length ? `<div class="grid w">${hy.map((x) => `<div class="card"><div class="k"><code>${esc(x.id)}</code> · ${esc(x.status)}</div><div style="font-weight:600;margin-top:4px">${esc(L(x.title))}</div><p class="s"><code>${esc(x.rule)}</code></p><div class="kv"><span>${t('inst')}</span><span>${num(x.instances, 0)} · ${tm(x.first_T)} ~ ${tm(x.last_T)}</span><span>e.g.</span><span>${(x.examples || []).slice(-4).map((e) => `<a href="#/item/${encodeURIComponent(e)}">${esc(e)}</a>`).join(', ')}</span></div></div>`).join('')}</div>` : `<p class="dim">${t('none')}</p>`}`;
+};
+
+V.health = async () => {
+  const h = await api('health');
+  const src = Object.entries(h.sources || {});
+  return `<div class="grid">
+    <div class="card"><div class="k">${t('state')}</div><div class="v ${h.state === 'healthy' ? 'pos' : h.state === 'degraded' ? 'warn' : 'neg'}" style="font-size:var(--fs-xl)">${esc(h.state)}</div><div class="s">${t('alive')} ≠ ${t('healthy')}</div></div>
+    <div class="card"><div class="k">${t('scan_at')}</div><div class="v" style="font-size:var(--fs-xl)">${num(h.scan_age_h, 1)}h</div><div class="s">${tm(h.last_scan?.at)}</div></div>
+    <div class="card"><div class="k">${t('lag')}</div><div class="v" style="font-size:var(--fs-xl)">${num(h.data_lag_h, 1)}h</div><div class="s">${tm(h.last_scan?.T)}</div></div>
+    <div class="card"><div class="k">${t('h_dup')}</div><div class="v" style="font-size:var(--fs-xl)">${num(Array.isArray(h.duplicate_hours) ? h.duplicate_hours.length : h.duplicate_hours, 0)}</div></div>
+  </div>
+  ${h.watch ? `<h3>${t('h_watch')} <span class="dim">${tm(h.watch.at)}${h.watch.loop ? ` · ${t('w_streak')} ${num(h.watch.loop.fail_streak, 0)}` : ''}</span></h3><div class="tw"><table><thead><tr><th>${t('w_check')}</th><th>ok</th><th>${t('w_detail')}</th><th>${t('w_since')}</th></tr></thead><tbody>${h.watch.checks.map((c) => `<tr><td>${esc(c.label)}</td><td>${c.ok ? '<span class="pos">ok</span>' : '<span class="neg">BAD</span>'}</td><td>${esc(c.detail || '')}</td><td>${tm(c.since)}</td></tr>`).join('')}</tbody></table></div>` : ''}
+  <h3>${t('h_sources')}</h3><div class="tw"><table><thead><tr><th>source</th><th>last</th><th class="n">lag</th><th>ok</th></tr></thead><tbody>${src.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${tm(v.last)}</td><td class="n">${num(v.lag_h, 1)}h</td><td>${v.retired ? `<span class="mute">${esc(t('retired'))} (${esc(v.retired)})</span>` : v.ok ? '<span class="pos">ok</span>' : '<span class="neg">stale</span>'}</td></tr>`).join('')}</tbody></table></div>
+  <h3>${t('h_scans')}</h3><div class="tw"><table><thead><tr><th>T</th><th>at</th><th class="n">ms</th><th class="n">lag</th><th>${t('by_status')}</th><th>bad</th><th>errors</th></tr></thead><tbody>${(h.scans || []).slice().reverse().slice(0, 48).map((s) => `<tr><td>${tm(s.T)}</td><td>${tm(s.at)}</td><td class="n">${num(s.ms, 0)}</td><td class="n">${num(s.lag, 1)}h</td><td>${esc(Object.entries(s.counts || {}).filter(([, v]) => v).map(([k, v]) => `${statusL(k)} ${v}`).join(' · '))}</td><td class="n ${s.bad ? 'warn' : ''}">${Array.isArray(s.bad) ? esc(s.bad.join(', ')) : num(s.bad, 0)}</td><td class="n ${s.errors ? 'warn' : ''}">${Array.isArray(s.errors) ? num(s.errors.length, 0) : num(s.errors, 0)}</td></tr>`).join('')}</tbody></table></div>
+  <p class="foot">${t('h_store')}: <code>${esc(typeof h.store === 'string' ? h.store : JSON.stringify(h.store))}</code></p>`;
+};
+
+V.exec = async () => {
+  const d = await api('list?sort=net_bps&dir=desc&limit=500');
+  const cand = d.rows.filter((r) => ['paper_ready', 'analyzing', 'validated'].includes(r.status)).slice(0, 25);
+  return `<div class="guard">${esc(t('x_note'))}</div>
+  <div class="tw rs"><table><thead><tr><th>${t('c_coin')}</th><th>${t('c_status')}</th><th>${t('c_venues')}</th><th class="n">${t('c_net')}</th><th class="n">${t('c_d1')}</th><th class="n">${t('c_cap')}</th><th>${t('fillp')}</th><th>${t('verdict')}</th><th>${t('a_why_not')}</th></tr></thead><tbody>${cand.map((r) => `<tr class="clk" data-href="#/item/${encodeURIComponent(r.id)}"><td><b>${esc(r.c)}</b> <span class="dim">${esc(typeL(r.type))}</span></td><td>${pill(r.status)}</td><td>${esc(r.venues)}</td><td class="n">${bp(r.net_bps)}</td><td class="n">${bp(r.d1_mean)}</td><td class="n">${usd(r.capacity_usd)}</td><td><span class="warn">${t('unmeasured')}</span></td><td>${esc(r.verdict || '·')}</td><td>${(r.why || []).map((w) => esc(reasonL(w))).join(' · ')}</td></tr>`).join('')}</tbody></table></div>
+  <div class="cards">${cand.map((r) => `<div class="mc"><div class="h"><a href="#/item/${encodeURIComponent(r.id)}"><b>${esc(r.c)}</b> ${esc(typeL(r.type))}</a>${pill(r.status)}</div><div class="m"><span>${t('c_net')} ${bp(r.net_bps)}</span><span>${t('c_d1')} ${bp(r.d1_mean)}</span><span>${t('c_cap')} ${usd(r.capacity_usd)}</span></div><div class="m">${(r.why || []).map((w) => esc(reasonL(w))).join(' · ')}</div></div>`).join('')}</div>
+  <h3>${t('x_check')}</h3><ul class="chk">${['x1', 'x2', 'x3', 'x4', 'x5'].map((k) => `<li>${esc(t(k))}</li>`).join('')}</ul>`;
+};
+
+// ── router
+
+// ── wallet entry follow: copy the cohort wallet's ENTRY only, leave by my own take profit / stop / time rule
+const FV = { no_trades: { ko: '거래 없음', en: 'No trades' }, insufficient: { ko: '표본 부족', en: 'Too few' }, loses: { ko: '손실 확정', en: 'Loses' },
+  in_sample_only: { ko: '표본 안에서만 플러스', en: 'In sample only' }, not_distinguishable: { ko: '0 과 구분 안 됨', en: 'Not distinguishable' }, passes: { ko: '통과', en: 'Passes' } };
+const FVC = { loses: 'st-unprofitable', passes: 'st-validated', in_sample_only: 'st-paper_ready', not_distinguishable: 'st-analyzing', insufficient: 'st-insufficient', no_trades: 'st-insufficient' };
+const fpill = (v) => `<span class="pill ${FVC[v] || ''}">${esc(L(FV[v]) || v)}</span>`;
+const COH = { small_sharp: { ko: '소액 고수', en: 'Small sharp' }, whale: { ko: '고래', en: 'Whale' }, high_return: { ko: '고수익', en: 'High return' }, low_drawdown: { ko: '낮은 낙폭', en: 'Low drawdown' },
+  high_conviction: { ko: '확신 큰 진입', en: 'High conviction' }, consistent: { ko: '꾸준함', en: 'Consistent' } };
+const cohL = (l) => L(COH[l]) || l;
+const RSN = { tp: { ko: '익절', en: 'TP' }, sl: { ko: '손절', en: 'SL' }, time: { ko: '시간', en: 'Time' } };
+V.follow = async (qp) => {
+  const q = new URLSearchParams(qp || '');
+  const d = await api('follow?' + q.toString());
+  if (!d.ready) return `<div class="card">${esc(L({ ko: '경로 파일이 아직 없습니다. run.mjs follow-build 를 한 번 돌리면 생깁니다.', en: 'No path file yet. Run run.mjs follow-build once.' }))}</div>`;
+  const r = d.rule, f = d.filters, s = d.summary || {}, m = d.meta;
+  const inp = (id, v, w = 70, step = 1) => `<input id="${id}" type="number" step="${step}" value="${esc(v ?? '')}" style="width:${w}px;background:var(--surface);color:var(--text);border:1px solid var(--border-strong);border-radius:var(--radius-ctl);padding:6px 8px;font:inherit;min-height:34px">`;
+  const lab = (k, x) => `<label class="mid" style="display:inline-flex;gap:6px;align-items:center">${esc(L(k))} ${x}</label>`;
+  const chk = (id, on, k) => `<label class="mid" style="display:inline-flex;gap:6px;align-items:center"><input id="${id}" type="checkbox" ${on ? 'checked' : ''}> ${esc(L(k))}</label>`;
+  const form = `<div class="card" style="margin-bottom:12px"><div class="ctl" style="margin:0">
+    ${lab({ ko: '익절 bp', en: 'TP bp' }, inp('ftp', r.tp_bps))}${lab({ ko: '손절 bp', en: 'SL bp' }, inp('fsl', r.sl_bps))}${lab({ ko: '최대 보유 분', en: 'Max hold min' }, inp('fhold', r.hold_min, 80))}
+    ${lab({ ko: '추가 지연 분', en: 'Extra lag min' }, inp('flag', r.lag_min))}${chk('fmaker', r.tp_maker, { ko: '익절은 지정가', en: 'TP as maker' })}</div>
+    <div class="ctl" style="margin:8px 0 0">
+    <select id="fcoh"><option value="">${esc(L({ ko: '모든 코호트', en: 'All cohorts' }))}</option>${d.labels.map((l) => `<option value="${esc(l)}" ${f.cohorts[0] === l ? 'selected' : ''}>${esc(cohL(l))}</option>`).join('')}</select>
+    <select id="fdir">${['all', 'long', 'short'].map((x) => `<option value="${x}" ${f.dir === x ? 'selected' : ''}>${esc(L({ all: { ko: '롱·숏', en: 'Long and short' }, long: { ko: '롱만', en: 'Long only' }, short: { ko: '숏만', en: 'Short only' } }[x]))}</option>`).join('')}</select>
+    <select id="freg">${['all', 'bull', 'notbull'].map((x) => `<option value="${x}" ${(f.regime || 'all') === x ? 'selected' : ''}>${esc(L({ all: { ko: '모든 장세', en: 'Any regime' }, bull: { ko: '상승장만', en: 'Bull only' }, notbull: { ko: '상승장 아닐 때만', en: 'Not bull only' } }[x]))}</option>`).join('')}</select>
+    ${chk('fmaj', f.majors, { ko: `주요 코인만 (${d.majors.join(' ')})`, en: `Majors only (${d.majors.join(' ')})` })}
+    ${lab({ ko: '코호트 신뢰도 ≥', en: 'Cohort hit ≥' }, inp('fch', f.c_min_hit, 70, 0.01))}${lab({ ko: '지갑 적중률 ≥', en: 'Wallet hit ≥' }, inp('fwh', f.w_min_hit, 70, 0.01))}${lab({ ko: '지갑 표본 ≥', en: 'Wallet n ≥' }, inp('fwn', f.w_min_n))}
+    <button class="btn" id="fgo">${esc(L({ ko: '다시 계산', en: 'Run' }))}</button></div>
+    <p class="dim" style="margin:8px 0 0;font-size:var(--fs-sm)">${esc(L({ ko: '신뢰도는 그 진입 시점까지 결과가 나온 24시간 적중률만 씁니다 (미래 정보 없음). 코호트 기준은 결과 30건 이상일 때만 적용.', en: 'Reliability uses only 24h outcomes known before each entry (no lookahead). Cohort bar applies at 30+ outcomes.' }))}</p></div>`;
+  const cost = d.costs;
+  const head = `<div class="grid">
+    <div class="card"><div class="k">${esc(L({ ko: '판정 (표본 안)', en: 'Verdict (in sample)' }))}</div><div class="v" style="font-size:var(--fs-xl)">${fpill(d.verdict)}</div><div class="s">${esc(L({ ko: '통과는 잠근 규칙의 앞으로 기록만 받을 수 있음', en: 'Only a locked rule\'s forward record can pass' }))}</div></div>
+    <div class="card"><div class="k">${esc(L({ ko: '거래당 순손익', en: 'Net per trade' }))}</div><div class="v">${bp(s.mean)}</div><div class="s">${t('ci')} ${s.ci ? `${bp(s.ci[0])} ~ ${bp(s.ci[1])}` : '·'}</div></div>
+    <div class="card"><div class="k">${esc(L({ ko: '비용 전 방향 수익', en: 'Gross before costs' }))}</div><div class="v">${bp(s.gross_mean)}</div><div class="s">${esc(L({ ko: '반대로 탔을 때', en: 'Mirrored' }))} ${bp(d.mirror?.gross_mean)}</div></div>
+    <div class="card"><div class="k">${esc(L({ ko: '승률', en: 'Win rate' }))}</div><div class="v">${pct(s.win)}</div><div class="s">${esc(L({ ko: '무작위 기준', en: 'Random walk' }))} ${pct(d.random_walk_win)}</div></div>
+    <div class="card"><div class="k">${esc(L({ ko: '왕복 비용', en: 'Round trip cost' }))}</div><div class="v">${num(r.tp_maker ? cost.round_trip_tp : cost.round_trip_taker, 1)}bp</div><div class="s">${esc(L({ ko: `수수료 ${cost.fee_side} + 슬리피지 ${cost.slip_side}(가정) × 2`, en: `fee ${cost.fee_side} + slip ${cost.slip_side} (assumed) × 2` }))}</div></div>
+    <div class="card"><div class="k">${t('n')}</div><div class="v">${num(s.n, 0)}</div><div class="s">${num(s.days, 0)}${esc(L({ ko: '일', en: 'd' }))} · ${esc(L({ ko: '평균 보유', en: 'avg hold' }))} ${num(s.avg_hold_min, 0)}${esc(L({ ko: '분', en: 'm' }))} · ${esc(L({ ko: '대기', en: 'pending' }))} ${num(d.pending, 0)}</div></div></div>
+    <div class="kv" style="margin-top:10px"><span>${esc(L({ ko: '청산 사유', en: 'Exits' }))}</span><span>${Object.entries(s.reasons || {}).map(([k, v]) => `${esc(L(RSN[k]) || k)} ${v}`).join(' · ')}</span>
+    <span>${esc(L({ ko: '평균 이익·손실', en: 'Avg win · loss' }))}</span><span>${bp(s.avg_win)} · ${bp(s.avg_loss)}</span>
+    <span>${esc(L({ ko: '최장 연속 손실·최대 낙폭', en: 'Worst loss run · max drawdown' }))}</span><span>${num(s.worst_loss_run, 0)} · ${bp(s.max_dd_bps)}</span>
+    <span>${esc(L({ ko: '펀딩 평균', en: 'Funding mean' }))}</span><span>${bp(s.funding_mean)}</span></div>`;
+  const curve = `<h3>${esc(L({ ko: '누적 순손익 (일별, bp 합)', en: 'Cumulative net (daily, sum of bp)' }))}</h3><div class="card">${lineChart([{ name: L({ ko: '표본 안', en: 'In sample' }), data: d.daily.map((x) => [new Date(x.d).getTime(), x.cum]) }], { h: 200 })}</div>`;
+  const coh = `<h3>${esc(L({ ko: '코호트별 (같은 규칙)', en: 'By cohort (same rule)' }))}</h3><div class="tw"><table><thead><tr><th>${esc(L({ ko: '코호트', en: 'Cohort' }))}</th><th class="n">${t('n')}</th><th class="n">${esc(L({ ko: '방향 수익', en: 'Gross' }))}</th><th class="n">${esc(L({ ko: '순', en: 'Net' }))}</th><th class="n">${t('ci')}</th><th class="n">${esc(L({ ko: '승률', en: 'Win' }))}</th><th>${esc(L({ ko: '판정', en: 'Verdict' }))}</th></tr></thead><tbody>
+    ${d.by_cohort.map((x) => `<tr class="clk" data-href="#/follow?${new URLSearchParams({ ...Object.fromEntries(q), cohorts: x.label })}"><td>${esc(cohL(x.label))}</td><td class="n">${num(x.n, 0)}</td><td class="n">${bp(x.gross_mean)}</td><td class="n">${bp(x.mean)}</td><td class="n">${x.ci ? `${num(x.ci[0], 1)} ~ ${num(x.ci[1], 1)}` : '·'}</td><td class="n">${pct(x.win)}</td><td>${fpill(x.verdict)}</td></tr>`).join('')}</tbody></table></div>`;
+  const RGL = { bull: { ko: '상승장', en: 'Bull' }, notbull: { ko: '상승장 아님', en: 'Not bull' } };
+  const reg = (d.by_regime || []).length ? `<h3>${esc(L({ ko: '장세별 (같은 규칙). 상승장 = BTC 마감 일봉이 50일 평균 위이고 7일 전보다 높음 (진입 전 마감분만)', en: 'By regime (same rule). Bull = last closed BTC daily above its 50d mean and above 7 days before (closed bars only)' }))}</h3><div class="tw"><table><thead><tr><th>${esc(L({ ko: '장세', en: 'Regime' }))}</th><th class="n">${t('n')}</th><th class="n">${esc(L({ ko: '방향 수익', en: 'Gross' }))}</th><th class="n">${esc(L({ ko: '순', en: 'Net' }))}</th><th class="n">${t('ci')}</th><th class="n">${esc(L({ ko: '승률', en: 'Win' }))}</th><th class="n">${esc(L({ ko: '일수', en: 'Days' }))}</th><th>${esc(L({ ko: '판정', en: 'Verdict' }))}</th><th>${esc(L({ ko: '격자 최고 칸 (참고만)', en: 'Best grid cell (reference only)' }))}</th></tr></thead><tbody>
+    ${d.by_regime.map((x) => { const b = x.grid.flat().filter((c) => c.n).sort((p, q2) => q2.mean - p.mean)[0];
+      return `<tr class="clk" data-href="#/follow?${new URLSearchParams({ ...Object.fromEntries(q), regime: x.regime })}"><td>${esc(L(RGL[x.regime]))}</td><td class="n">${num(x.n, 0)}</td><td class="n">${bp(x.gross_mean)}</td><td class="n">${bp(x.mean)}</td><td class="n">${x.ci ? `${num(x.ci[0], 1)} ~ ${num(x.ci[1], 1)}` : '·'}</td><td class="n">${pct(x.win)}</td><td class="n">${num(x.days, 0)}</td><td>${fpill(x.verdict)}</td><td class="dim">${b ? `tp ${b.tp} · sl ${b.sl} → ${num(b.mean, 1)}bp (n ${b.n})` : '·'}</td></tr>`; }).join('')}</tbody></table></div>` : '';
+  const gmax = Math.max(1, ...d.grid.flat().map((c) => Math.abs(c.mean ?? 0)));
+  const grid = `<h3>${esc(L({ ko: '익절 × 손절 격자 (표본 안, 거래당 순 bp). 가장 좋은 칸을 고르면 과최적화입니다', en: 'TP × SL grid (in sample, net bp per trade). Picking the best cell is overfitting' }))}</h3>
+    <div class="tw"><table><thead><tr><th>${esc(L({ ko: '익절 \\ 손절', en: 'TP \\ SL' }))}</th>${d.grid[0].map((c) => `<th class="n">${c.sl}</th>`).join('')}</tr></thead><tbody>
+    ${d.grid.map((row) => `<tr><th>${row[0].tp}</th>${row.map((c) => { const a = Math.min(0.45, Math.abs(c.mean ?? 0) / gmax * 0.45);
+      return `<td class="n clk" data-href="#/follow?${new URLSearchParams({ ...Object.fromEntries(q), tp: c.tp, sl: c.sl })}" style="cursor:pointer;background:rgba(${(c.mean ?? 0) >= 0 ? '46,160,67' : '218,54,51'},${a.toFixed(2)})${c.tp === r.tp_bps && c.sl === r.sl_bps ? ';outline:2px solid var(--accent)' : ''}" title="n ${c.n} · win ${pct(c.win)}">${num(c.mean, 1)}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>`;
+  const fw = d.forward;
+  const lockCmd = `node scripts/fcopp/run.mjs follow-lock --tp ${r.tp_bps} --sl ${r.sl_bps} --hold ${r.hold_min}${r.lag_min ? ' --lag ' + r.lag_min : ''}${r.tp_maker ? ' --maker' : ''}${f.cohorts.length ? ' --cohorts ' + f.cohorts.join(',') : ''}${f.dir !== 'all' ? ' --dir ' + f.dir : ''}${f.majors ? ' --majors' : ''}${f.regime && f.regime !== 'all' ? ' --regime ' + f.regime : ''}${f.c_min_hit ? ' --c-min-hit ' + f.c_min_hit : ''}${f.w_min_hit ? ' --w-min-hit ' + f.w_min_hit : ''}${f.w_min_n ? ' --w-min-n ' + f.w_min_n : ''}`;
+  const fwd = `<h3>${esc(L({ ko: '잠근 규칙의 앞으로 기록', en: 'Locked rule, forward record' }))}</h3>${fw ? `<div class="grid w">
+    <div class="card"><div class="k">${esc(L({ ko: '잠근 시각', en: 'Locked at' }))} ${tm(fw.locked_at)}</div><div style="margin-top:6px"><code>tp ${fw.rule.tp_bps} · sl ${fw.rule.sl_bps} · hold ${fw.rule.hold_min}m${fw.rule.lag_min ? ' · lag ' + fw.rule.lag_min : ''}${fw.rule.tp_maker ? ' · maker' : ''}</code></div><div class="s">${esc(JSON.stringify(Object.fromEntries(Object.entries(fw.filters).filter(([, v]) => v && v !== 'all' && !(Array.isArray(v) && !v.length)))))} ${fw.note ? '· ' + esc(fw.note) : ''}</div></div>
+    <div class="card"><div class="k">${esc(L({ ko: '판정 (앞으로)', en: 'Verdict (forward)' }))}</div><div class="v" style="font-size:var(--fs-xl)">${fpill(fw.verdict)}</div><div class="s">${t('n')} ${num(fw.summary.n || 0, 0)} · ${esc(L({ ko: '대기', en: 'pending' }))} ${num(fw.pending, 0)} · ${esc(L({ ko: '30건·10일 이상부터 판정', en: 'judged from 30 trades and 10 days' }))}</div></div>
+    <div class="card"><div class="k">${esc(L({ ko: '거래당 순손익', en: 'Net per trade' }))}</div><div class="v">${bp(fw.summary.mean)}</div><div class="s">${t('ci')} ${fw.summary.ci ? `${bp(fw.summary.ci[0])} ~ ${bp(fw.summary.ci[1])}` : '·'}</div></div></div>`
+    : `<p class="dim">${esc(L({ ko: '잠근 규칙이 없습니다. 지금 규칙을 잠그면 그 뒤에 들어오는 진입만으로 기록이 쌓입니다.', en: 'No locked rule. Locking starts a record from entries seen after the lock only.' }))}</p>`}
+    <p class="dim" style="font-size:var(--fs-sm)">${esc(L({ ko: '지금 화면의 규칙을 잠그는 명령 (터미널, 페이퍼 전용):', en: 'Command to lock the rule on screen (terminal, paper only):' }))}</p><pre class="card" style="white-space:pre-wrap;font-size:var(--fs-sm);margin:0">${esc(lockCmd)}</pre>`;
+  const tr = (list) => `<div class="tw"><table><thead><tr><th>${esc(L({ ko: '진입', en: 'In' }))}</th><th>${t('c_coin')}</th><th>${esc(L({ ko: '방향', en: 'Side' }))}</th><th>${esc(L({ ko: '코호트', en: 'Cohort' }))}</th><th class="n">${esc(L({ ko: '보유 분', en: 'Held m' }))}</th><th>${esc(L({ ko: '사유', en: 'Exit' }))}</th><th class="n">${esc(L({ ko: '방향', en: 'Gross' }))}</th><th class="n">${esc(L({ ko: '펀딩', en: 'Fund' }))}</th><th class="n">${esc(L({ ko: '비용', en: 'Cost' }))}</th><th class="n">${esc(L({ ko: '순', en: 'Net' }))}</th></tr></thead><tbody>
+    ${list.map((x) => `<tr><td>${tm(x.t_in)}</td><td><b>${esc(x.coin)}</b></td><td>${esc(x.dir)}</td><td class="dim">${esc(x.labels.map(cohL).join(', '))}</td><td class="n">${num(x.held_min, 0)}</td><td>${esc(L(RSN[x.reason]) || x.reason)}</td><td class="n">${bp(x.gross_bps)}</td><td class="n">${bp(x.funding_bps)}</td><td class="n">${num(x.cost_bps, 1)}</td><td class="n">${bp(x.net_bps)}</td></tr>`).join('')}</tbody></table></div>`;
+  const note = `<p class="dim" style="font-size:var(--fs-sm)">${esc(L({ ko: `진입 = 코호트 지갑의 새 포지션을 우리가 읽은 시각(매시 정각 읽기 완료) 다음 1분 시가. 지갑 본인은 최대 1시간 먼저 들어갔습니다. 가격 경로는 바이낸스 USDⓈ-M 1분봉(하이퍼리퀴드와의 차이는 반영 안 함), 펀딩은 하이퍼리퀴드 시간당 값. 한 분봉 안에서 익절·손절이 둘 다 닿으면 손절로 칩니다. 같은 시각·코인·방향 진입은 한 건으로 셉니다. 경로 ${m.with_path}/${m.count}건, 가격 없음: ${m.no_price_coins.join(' ') || '없음'}, 빌드 ${tm(m.built_at)}.`,
+    en: `Entry = open of the first minute after our hourly read saw the cohort wallet's new position. The wallet itself entered up to an hour earlier. Path: Binance USDⓈ-M 1m (basis to Hyperliquid not modelled); funding: Hyperliquid hourly. TP and SL inside one candle count as SL. Same hour, coin and side count once. Paths ${m.with_path}/${m.count}, no price: ${m.no_price_coins.join(' ') || 'none'}, built ${tm(m.built_at)}.` }))}</p>`;
+  return form + head + curve + fwd + reg + coh + grid + `<h3>${esc(L({ ko: '최근 거래 30건 (표본 안)', en: 'Last 30 trades (in sample)' }))}</h3>` + tr(d.recent) + note;
+};
+function followGo() {
+  const v = (id) => document.getElementById(id);
+  const q = new URLSearchParams();
+  q.set('tp', v('ftp').value); q.set('sl', v('fsl').value); q.set('hold', v('fhold').value);
+  if (+v('flag').value) q.set('lag', v('flag').value);
+  if (v('fmaker').checked) q.set('maker', '1');
+  if (v('fcoh').value) q.set('cohorts', v('fcoh').value);
+  if (v('fdir').value !== 'all') q.set('dir', v('fdir').value);
+  if (v('fmaj').checked) q.set('majors', '1');
+  if (v('freg').value !== 'all') q.set('regime', v('freg').value);
+  for (const [id, k] of [['fch', 'c_min_hit'], ['fwh', 'w_min_hit'], ['fwn', 'w_min_n']]) if (v(id).value) q.set(k, v(id).value);
+  location.hash = '#/follow?' + q.toString();
+}
+const TABS = ['overview', 'list', 'compare', 'detectors', 'paper', 'follow', 'strategies', 'health', 'exec'];
+function paintStatic() {
+  document.documentElement.lang = lang;
+  document.querySelectorAll('[data-t]').forEach((e) => { e.textContent = t(e.dataset.t); });
+  document.getElementById('lang').textContent = lang === 'ko' ? 'EN' : '한국어';
+  document.title = `${t('title')} · PerpDEX Lab`;
+}
+let seq = 0;
+async function route() {
+  const my = ++seq;
+  const raw = location.hash.slice(2) || 'overview';
+  const [pathPart, qp] = raw.split('?');
+  const [name, ...rest] = pathPart.split('/');
+  if (name === 'board') { if (window.top !== window) window.top.location.hash = 'board'; else location.href = '/#board'; return; } // the board moved to the hub's 8077 style page
+  const view = V[name] ? name : 'overview';
+  document.getElementById('tabs').innerHTML = TABS.map((k) => `<a href="#/${k}" class="${k === view || (view === 'item' && k === 'list') ? 'on' : ''}">${t('tab_' + k)}${k === 'compare' && CMP.length ? ` (${CMP.length})` : ''}</a>`).join('');
+  paintCmp();
+  const app = document.getElementById('app');
+  try {
+    if (!OV) OV = await api('overview');
+    const guard = OV.guard ? `<div class="guard"><b>${esc(L({ ko: '안전 고정', en: 'Guard' }))}</b> ${esc(L(OV.guard))}</div>` : '';
+    const html = await V[view](view === 'item' ? decodeURIComponent(rest.join('/')) : qp || '');
+    if (my !== seq) return;
+    app.innerHTML = guard + html + `<p class="foot">engine ${esc(OV.engine || '·')} · T ${tm(OV.T)} · ${esc(L({ ko: '읽기 전용. 주문·키·자산 이동 없음.', en: 'Read only. No orders, keys or fund moves.' }))}</p>`;
+  } catch (e) {
+    if (my !== seq) return;
+    app.innerHTML = `<div class="err">${t('err')}: ${esc(e.message)}</div>`;
+  }
+}
+document.addEventListener('click', (e) => {
+  const u = e.target.closest('[data-uncmp]'); if (u) { toggleCmp(u.dataset.uncmp, false); route(); return; }
+  if (e.target.matches('input[data-cmp]')) { toggleCmp(e.target.dataset.cmp, e.target.checked); route(); e.stopPropagation(); return; }
+  const s = e.target.closest('th[data-sort]'); if (s) { const k = s.dataset.sort; LQ.dir = LQ.sort === k && LQ.dir === 'desc' ? 'asc' : 'desc'; LQ.sort = k; route(); return; }
+  if (e.target.id === 'fgo') { followGo(); return; }
+  if (e.target.closest('a,input,select,button,label')) return;
+  const r = e.target.closest('tr[data-href],td[data-href],div[data-href]'); if (r && r.dataset.href) { const h = r.dataset.href; if (/^https?:/.test(h)) window.open(h, '_blank', 'noopener'); else if (h.startsWith('/farm')) { if (window.top !== window) window.top.location.hash = 'farm' + (h.split('#')[1] ? ':' + h.split('#')[1] : ''); else location.href = h; } else location.hash = h; }
+});
+let qt;
+document.addEventListener('input', (e) => { if (e.target.id === 'lq') { clearTimeout(qt); qt = setTimeout(() => { LQ.q = e.target.value.trim(); route().then(() => { const i = document.getElementById('lq'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }); }, 250); } });
+document.addEventListener('change', (e) => {
+  if (e.target.id === 'lst') { LQ.status = e.target.value; route(); }
+  if (e.target.id === 'lty') { LQ.type = e.target.value; route(); }
+  if (e.target.id === 'lact') { LQ.active = e.target.value; route(); }
+  if (e.target.id === 'pty') { PT = e.target.value; location.hash = '#/paper' + (PT ? '?type=' + PT : ''); }
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.closest?.('#app input') && document.getElementById('fgo')) followGo(); });
+document.getElementById('lang').onclick = () => { lang = lang === 'ko' ? 'en' : 'ko'; localStorage.setItem('fct.lang', lang); paintStatic(); route(); };
+document.getElementById('reload').onclick = () => { OV = null; route(); };
+document.getElementById('cmpclr').onclick = () => { CMP = []; saveCmp(); route(); };
+window.addEventListener('hashchange', () => { window.scrollTo(0, 0); route(); });
+// list filters given in the hash (from overview cards) replace the sticky ones
+window.addEventListener('hashchange', () => { if (location.hash.startsWith('#/list?')) { const q = new URLSearchParams(location.hash.split('?')[1]); LQ = { sort: LQ.sort, dir: LQ.dir, ...Object.fromEntries(q) }; } });
+setInterval(() => { if (document.visibilityState === 'visible') { OV = null; if (!document.activeElement || !['INPUT', 'SELECT'].includes(document.activeElement.tagName)) route(); } }, 120000);
+paintStatic();
+route();
+</script>
+</body>
+</html>
